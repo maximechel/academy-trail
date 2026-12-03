@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LactatePro — Analyse de Test d'Effort</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -427,6 +428,11 @@ const DB_KEY    = 'lactatepro_db';
 const LOGO_KEY  = 'lactatepro_logo';
 const LOGO2_KEY = 'lactatepro_logo_footer';
 
+// ── Supabase ─────────────────────────────────────────
+const SB_URL = 'https://mqibmkulgrrofvodxyia.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1xaWJta3VsZ3Jyb2Z2b2R4eWlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwMDI3ODMsImV4cCI6MjA5NjU3ODc4M30.Zf6akkIXtvmSOcGwrl471XplO8jDhOq8InxQh_wHOYY';
+let sb = null;
+
 let DB = { clients: [] };   // main data
 let logo  = null;            // logo en-tête
 let logo2 = null;            // logo pied de page (signature)
@@ -441,8 +447,9 @@ let chFC = null;
 // (smooth curves handled directly by Chart.js tension/monotone)
 
 // ── INIT ────────────────────────────────────────────
-window.addEventListener('DOMContentLoaded', () => {
-  loadDB();
+window.addEventListener('DOMContentLoaded', async () => {
+  if (window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY);
+  await loadDB();
   logo  = localStorage.getItem(LOGO_KEY)  || null;
   logo2 = localStorage.getItem(LOGO2_KEY) || null;
   applyLogo();
@@ -487,12 +494,33 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('m-nom').addEventListener('keydown', e => { if (e.key === 'Enter') createClient(); });
 });
 
-// ── STORAGE ─────────────────────────────────────────
-function loadDB() {
+// ── STORAGE (localStorage + Supabase cloud) ──────────
+async function loadDB() {
+  // 1. Chargement rapide depuis localStorage (instantané)
   try { const raw = localStorage.getItem(DB_KEY); if (raw) DB = JSON.parse(raw); }
   catch { DB = { clients: [] }; }
+
+  // 2. Synchronisation depuis Supabase (source de vérité)
+  if (sb) {
+    try {
+      const { data, error } = await sb.from('app_data').select('value').eq('key','lactatepro_db').single();
+      if (!error && data?.value) {
+        DB = data.value;
+        localStorage.setItem(DB_KEY, JSON.stringify(DB));
+      }
+    } catch {}
+  }
 }
-function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+
+function saveDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify(DB));
+  // Sauvegarde asynchrone vers Supabase (fire-and-forget)
+  if (sb) {
+    sb.from('app_data')
+      .upsert({ key: 'lactatepro_db', value: DB, updated_at: new Date().toISOString() }, { onConflict: 'key' })
+      .then(({ error }) => { if (error) console.error('Supabase save:', error.message); });
+  }
+}
 function exportData() {
   const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -1367,7 +1395,7 @@ async function buildPDF(cl, test) {
   const lacStartY = doc.lastAutoTable.finalY + 8;
   const lacCanvas = document.getElementById('ch-lactate');
   const fcCanvas  = document.getElementById('ch-fc');
-  const maxLacH = H - 26 - lacStartY; // leave room for footer
+  const maxLacH = H - 26 - 13 - lacStartY; // leave room for footer + refs encart
   const lacH = Math.min(lacCanvas ? Math.round(CW * lacCanvas.height / lacCanvas.width) : 80, maxLacH);
   const fcH  = Math.min(fcCanvas  ? Math.round(CW * fcCanvas.height  / fcCanvas.width)  : 80, 90);
 
@@ -1450,10 +1478,35 @@ async function buildPDF(cl, test) {
 
   // ── Bandeau pied de page ──
   const total = doc.internal.getNumberOfPages();
-  const FH = 24;   // hauteur du bandeau en mm
-  const fy = H - FH;
+  const FH  = 24;   // hauteur du bandeau signature en mm
+  const REF_H = 13; // hauteur de l'encart références en mm
+  const fy  = H - FH;
+  const ry  = fy - REF_H; // y de l'encart références
+
+  const REFS = [
+    'Faude O, Kindermann W, Meyer T (2009). Lactate threshold concepts: how valid are they? Sports Med, 39(6):469–490.',
+    'Bishop D, Jenkins DG, Mackinnon LT (1998). Plasma lactate parameters, Wpeak and Modified Dmax. Med Sci Sports Exerc, 30(8):1270–1275.',
+    'Fleitas-Paniagua AR et al. (2024). Définition LT1 = lactatémie de base + 0,5 mmol/L. Cité in Olieslagers et al., Physiol Rep, 2026.',
+  ];
+
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
+
+    // ── Encart références ─────────────────────────────────
+    doc.setFillColor(247, 249, 252);
+    doc.rect(0, ry, W, REF_H, 'F');
+    doc.setDrawColor(210, 218, 230);
+    doc.line(0, ry, W, ry);
+
+    doc.setFontSize(5.5); doc.setFont(undefined, 'bold');
+    doc.setTextColor(80, 100, 130);
+    doc.text('Références méthodologiques :', M, ry + 3.5);
+
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 115, 140);
+    REFS.forEach((ref, idx) => {
+      doc.text(`${idx + 1}. ${ref}`, M, ry + 6.5 + idx * 2.3, { maxWidth: W - M * 2 });
+    });
 
     // Fond blanc
     doc.setFillColor(255, 255, 255);
@@ -1506,3 +1559,6 @@ function pdfChartPlaceholder(doc, x, y, w, h, label) {
 </script>
 </body>
 </html>
+
+
+
