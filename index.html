@@ -1276,6 +1276,37 @@ async function buildPDF(cl, test) {
   const W = 210, H = 297, M = 14, CW = W - 2*M;
   const r = test.resultats, un = unite(test.modalite);
 
+  // ── R² régression linéaire FC/vitesse ──────────────────
+  const pals_fc = r.paliers.filter(p => p.valeur !== null && p.fc !== null);
+  let r2fc = null;
+  if (pals_fc.length >= 2) {
+    const xs_fc = pals_fc.map(p => p.valeur);
+    const ys_fc = pals_fc.map(p => p.fc);
+    const n_fc  = xs_fc.length;
+    const mx_fc = xs_fc.reduce((a,b)=>a+b,0)/n_fc;
+    const my_fc = ys_fc.reduce((a,b)=>a+b,0)/n_fc;
+    const num_fc = xs_fc.reduce((s,x,i)=>s+(x-mx_fc)*(ys_fc[i]-my_fc),0);
+    const den_fc = xs_fc.reduce((s,x)=>s+(x-mx_fc)**2,0);
+    if (den_fc > 0) {
+      const sl_fc = num_fc/den_fc, b_fc = my_fc - sl_fc*mx_fc;
+      const ss_res = ys_fc.reduce((s,y,i)=>s+(y-(sl_fc*xs_fc[i]+b_fc))**2,0);
+      const ss_tot = ys_fc.reduce((s,y)=>s+(y-my_fc)**2,0);
+      r2fc = ss_tot > 0 ? +(1 - ss_res/ss_tot).toFixed(3) : 1;
+    }
+  }
+
+  // ── Vitesse max des paliers (pour calcul %) ─────────────
+  const maxSpVal = Math.max(...r.paliers.filter(p=>p.valeur!==null).map(p=>p.valeur));
+
+  // ── Helper allure min/km ────────────────────────────────
+  const toAllure = v => {
+    if (!v || v <= 0) return '—';
+    const tot = 60 / v;
+    const mins = Math.floor(tot);
+    const secs = Math.round((tot - mins) * 60);
+    return `${mins}'${String(secs).padStart(2,'0')}"`;
+  };
+
   // ── Pré-calcul des dimensions des logos ──
   let logoFmt = 'PNG', logoPxW = 1, logoPxH = 1;
   if (logo) {
@@ -1420,7 +1451,13 @@ async function buildPDF(cl, test) {
 
   // FC chart on page 2
   doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
-  doc.text('COURBE FRÉQUENCE CARDIAQUE', M, 27);
+  doc.text('COURBE FRÉQUENCE CARDIAQUE — Relation linéaire vitesse / FC', M, 27);
+  if (r2fc !== null) {
+    doc.setFont(undefined,'normal'); doc.setFontSize(7);
+    doc.setTextColor(100,116,139);
+    const r2Qual = r2fc >= 0.97 ? 'excellente linéarité' : r2fc >= 0.90 ? 'bonne linéarité' : 'linéarité modérée';
+    doc.text(`R² = ${r2fc.toFixed(3)} — ${r2Qual}`, W - M, 27, {align:'right'});
+  }
   doc.setFont(undefined,'normal');
   if (fcCanvas && chFC) {
     doc.addImage(fcCanvas.toDataURL('image/png', 1.0), 'PNG', M, 30, CW, fcH);
@@ -1428,19 +1465,29 @@ async function buildPDF(cl, test) {
 
   const zonesStartY = 30 + fcH + 10;
 
-  // Zones table
+  // Zones table — design moderne avec % au-dessus des valeurs
+  const isRun = un === 'km/h';
+  const headCols = ['Zone', 'Intensité', 'Fréquence cardiaque', isRun ? 'Vitesse' : 'Puissance'];
+  if (isRun) headCols.push('Allure');
+
   doc.autoTable({
-    head: [['Zone','Nom',`${un} min`,`${un} max`,'FC min (bpm)','FC max (bpm)']],
-    body: r.zones.map(z => [
-      z.id, z.nom,
-      String(z.minSp), String(z.maxSp),
-      z.minHR ?? '—', z.maxHR ?? '—',
-    ]),
+    head: [headCols],
+    body: r.zones.map(z => {
+      const row = [z.id, z.nom, '', ''];
+      if (isRun) row.push('');
+      return row;
+    }),
     startY: zonesStartY,
     theme: 'grid',
-    headStyles: { fillColor:[30,58,95], textColor:[255,255,255], fontStyle:'bold', fontSize:9, halign:'center' },
-    bodyStyles: { fontSize:9.5, halign:'center', cellPadding:3 },
-    columnStyles: { 0:{fontStyle:'bold', cellWidth:14}, 1:{halign:'left', cellWidth:55} },
+    headStyles: { fillColor:[30,58,95], textColor:[255,255,255], fontStyle:'bold', fontSize:8.5, halign:'center', cellPadding:3.5 },
+    bodyStyles: { fontSize:9, halign:'center', cellPadding:3, minCellHeight:14 },
+    columnStyles: {
+      0: { fontStyle:'bold', cellWidth:13, halign:'center' },
+      1: { halign:'left',    cellWidth:50 },
+      2: { cellWidth:55 },
+      3: { cellWidth: isRun ? 38 : 64 },
+      ...(isRun ? { 4:{ cellWidth:26 } } : {}),
+    },
     didParseCell: data => {
       if (data.section === 'body') {
         const zid = r.zones[data.row.index]?.id;
@@ -1451,12 +1498,65 @@ async function buildPDF(cl, test) {
       }
     },
     didDrawCell: data => {
-      if (data.section === 'body' && data.column.index === 0) {
-        const zid = r.zones[data.row.index]?.id;
+      if (data.section !== 'body') return;
+      const z = r.zones[data.row.index];
+      if (!z) return;
+      const { x, y, width, height } = data.cell;
+      const cx = x + width / 2;
+      const cy = y + height / 2;
+
+      // Accent bar + zone ID
+      if (data.column.index === 0) {
+        const zid = z.id;
         if (ZAcc[zid]) {
           doc.setFillColor(...ZAcc[zid]);
-          doc.rect(data.cell.x, data.cell.y, 2.5, data.cell.height, 'F');
+          doc.rect(x, y, 2.5, height, 'F');
         }
+        return;
+      }
+
+      // Colonne Fréquence cardiaque
+      if (data.column.index === 2) {
+        const minHR = z.minHR, maxHR = z.maxHR;
+        const fcMaxVal = r.fcMax || 200;
+        if (minHR && maxHR) {
+          const pMin = Math.round(minHR / fcMaxVal * 100);
+          const pMax = Math.round(maxHR / fcMaxVal * 100);
+          doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(110,130,160);
+          doc.text(`${pMin} – ${pMax} % FC max`, cx, cy - 2, {align:'center'});
+          doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
+          doc.text(`${minHR} – ${maxHR} bpm`, cx, cy + 3.5, {align:'center'});
+        } else if (minHR) {
+          const pMin = Math.round(minHR / fcMaxVal * 100);
+          doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(110,130,160);
+          doc.text(`> ${pMin} % FC max`, cx, cy - 2, {align:'center'});
+          doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
+          doc.text(`> ${minHR} bpm`, cx, cy + 3.5, {align:'center'});
+        } else {
+          doc.setFontSize(9); doc.setFont(undefined,'normal'); doc.setTextColor(160,170,185);
+          doc.text('—', cx, cy + 1, {align:'center'});
+        }
+        return;
+      }
+
+      // Colonne Vitesse / Puissance
+      if (data.column.index === 3) {
+        const pctMin = maxSpVal > 0 ? Math.round(z.minSp / maxSpVal * 100) : 0;
+        const pctMax = maxSpVal > 0 ? Math.round(z.maxSp / maxSpVal * 100) : 0;
+        const unitLabel = isRun ? '% vit. max' : '% puis. max';
+        doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(110,130,160);
+        doc.text(`${pctMin} – ${pctMax} ${unitLabel}`, cx, cy - 2, {align:'center'});
+        doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
+        doc.text(`${z.minSp} – ${z.maxSp} ${un}`, cx, cy + 3.5, {align:'center'});
+        return;
+      }
+
+      // Colonne Allure (course uniquement)
+      if (data.column.index === 4 && isRun) {
+        const aFast = toAllure(z.maxSp); // vitesse max → allure la plus rapide
+        const aSlow = toAllure(z.minSp); // vitesse min → allure la plus lente
+        doc.setFontSize(8.5); doc.setFont(undefined,'normal'); doc.setTextColor(15,23,42);
+        doc.text(`${aFast} – ${aSlow}`, cx, cy + 1.5, {align:'center'});
       }
     },
     alternateRowStyles: {},
@@ -1559,6 +1659,3 @@ function pdfChartPlaceholder(doc, x, y, w, h, label) {
 </script>
 </body>
 </html>
-
-
-
