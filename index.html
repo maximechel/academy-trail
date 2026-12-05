@@ -34,9 +34,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 
 /* ── TOPBAR ── */
 .topbar {
-  background: linear-gradient(135deg, #1e3a5f 0%, #1e4d8c 100%);
-  height: 64px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 1.5rem; box-shadow: var(--shadow-md); position: sticky; top: 0; z-index: 100;
+  background: #0f172a;
+  height: 60px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1.5rem; position: sticky; top: 0; z-index: 100;
+}
+.topbar-accent {
+  height: 3px;
+  background: linear-gradient(90deg,#2563eb 0%,#7c3aed 50%,#db2777 100%);
+  position: sticky; top: 60px; z-index: 100;
 }
 .topbar-left { display: flex; align-items: center; gap: .9rem; }
 .logo-wrap { width: 42px; height: 42px; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); border: 1.5px dashed rgba(255,255,255,.35); cursor: pointer; transition: background .15s; flex-shrink: 0; }
@@ -79,9 +84,23 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .page-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 
 /* ── CARDS ── */
-.card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 1.25rem; margin-bottom: 1rem; }
-.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--border); }
-.card-header h2 { font-size: .92rem; font-weight: 700; color: var(--navy); letter-spacing: -.01em; }
+.card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 1.25rem; margin-bottom: 1rem; overflow: hidden; }
+.card-header {
+  margin: -1.25rem -1.25rem 1rem -1.25rem;
+  padding: .8rem 1.25rem;
+  background: #0f172a;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: none;
+  position: relative;
+}
+.card-header::after {
+  content: '';
+  position: absolute;
+  bottom: -2.5px; left: 0; right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg,#2563eb 0%,#7c3aed 50%,#db2777 100%);
+}
+.card-header h2 { font-size: .88rem; font-weight: 500; color: #fff; letter-spacing: .01em; }
 
 /* ── GRID ── */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -100,7 +119,7 @@ select.form-control { cursor: pointer; }
 /* ── TABLES ── */
 .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; }
-thead th { background: #f8fafc; color: var(--muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .6rem .8rem; text-align: center; border-bottom: 1.5px solid var(--border); }
+thead th { background: #0f172a; color: #94a3b8; font-size: .68rem; font-weight: 500; text-transform: uppercase; letter-spacing: .07em; padding: .6rem .8rem; text-align: center; border-bottom: none; }
 tbody td { padding: .5rem .8rem; border-bottom: 1px solid #f8fafc; text-align: center; vertical-align: middle; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: #f8fafc; }
@@ -187,6 +206,36 @@ tbody tr:hover td { background: #f8fafc; }
 .logo-drop { border: 2px dashed var(--border); border-radius: 8px; padding: 1.25rem; text-align: center; cursor: pointer; color: var(--muted); font-size: .85rem; transition: all .15s; }
 .logo-drop:hover { border-color: var(--blue); color: var(--blue); }
 .logo-preview-img { max-height: 55px; max-width: 180px; object-fit: contain; border-radius: 4px; }
+
+/* ── DESIGN A : boutons dans la topbar et card-header ── */
+.topbar .btn-secondary,
+.card-header .btn-secondary,
+.card-header .btn-sm {
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.85);
+  border-color: rgba(255,255,255,.18);
+}
+.topbar .btn-secondary:hover,
+.card-header .btn-secondary:hover,
+.card-header .btn-sm:hover {
+  background: rgba(255,255,255,.18);
+  color: #fff;
+}
+/* Bouton primaire dans card-header garde sa couleur bleue */
+.card-header .btn-primary { background: #2563eb; color: #fff; border-color: transparent; }
+.card-header .btn-primary:hover { background: #1d4ed8; }
+
+/* stat-chip — accent gauche avec le dégradé */
+.stat-chip { border-left: 3px solid #2563eb; }
+
+/* alert-info restyled */
+.alert-info { background: #f0f9ff; color: #0369a1; border: none; border-left: 3px solid #2563eb; border-radius: 0 7px 7px 0; }
+
+/* modal header */
+.modal h2 { color: #0f172a; }
+
+/* page-header h1 */
+.page-header h1 { color: #0f172a; }
 </style>
 </head>
 <body>
@@ -212,6 +261,7 @@ tbody tr:hover td { background: #f8fafc; }
 <input type="file" id="logo-file"  accept="image/*" style="display:none">
 <input type="file" id="logo2-file" accept="image/*" style="display:none">
 <input type="file" id="import-file" accept=".json" style="display:none">
+<div class="topbar-accent"></div>
 
 <!-- BREADCRUMB -->
 <div class="breadcrumb" id="breadcrumb">
