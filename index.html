@@ -1048,8 +1048,7 @@ function computeZones(valid, fcMax) {
     { id:'Z3', nom:'Tempo',                           minHR:fc1,       maxHR:z3maxHR,   minSp:round1(sp1), maxSp:sp_z3max,    col:'#eab308' },
     { id:'Z4', nom:'Seuil 2',                         minHR:z3maxHR,   maxHR:z4maxHR,   minSp:sp_z3max,    maxSp:sp_z4max,    col:'#f97316' },
     { id:'Z5', nom:'VO2max',                  minHR:z4maxHR,   maxHR:fcMax,     minSp:sp_z4max,    maxSp:sp_z5max,    col:'#ef4444' },
-    { id:'Z6', nom:'Capacité anaérobie',      minHR:null,      maxHR:null,      minSp:sp_z5max,    maxSp:sp_z6max,    col:'#8b5cf6' },
-    { id:'Z7', nom:'Puissance anaérobie',     minHR:null,      maxHR:null,      minSp:sp_z6max,    maxSp:sp_z7max,    col:'#ec4899' },
+    { id:'Z6', nom:'Anaérobie',               minHR:null,      maxHR:null,      minSp:sp_z5max,    maxSp:sp_z7max,    col:'#8b5cf6' },
   ];
 
   return {
@@ -1269,16 +1268,32 @@ function drawCharts(test) {
   const xMax = pFC[pFC.length-1]?.valeur || 20;
   const fcPts = pFC.map(x => ({ x: x.valeur, y: x.fc }));
 
+  // ── Régression linéaire FC ──
+  const fcN = fcPts.length;
+  const fcSX  = fcPts.reduce((s,p)=>s+p.x, 0);
+  const fcSY  = fcPts.reduce((s,p)=>s+p.y, 0);
+  const fcSXY = fcPts.reduce((s,p)=>s+p.x*p.y, 0);
+  const fcSX2 = fcPts.reduce((s,p)=>s+p.x*p.x, 0);
+  const fcSlope = fcN>1 ? (fcN*fcSXY - fcSX*fcSY)/(fcN*fcSX2 - fcSX*fcSX) : 0;
+  const fcInter = fcN>1 ? (fcSY - fcSlope*fcSX)/fcN : (fcSY/fcN);
+  const fcR2 = (() => {
+    const yBar = fcSY/fcN;
+    const ss_tot = fcPts.reduce((s,p)=>s+(p.y-yBar)**2, 0);
+    const ss_res = fcPts.reduce((s,p)=>s+(p.y-(fcSlope*p.x+fcInter))**2, 0);
+    return ss_tot > 0 ? 1 - ss_res/ss_tot : 1;
+  })();
+  const fcTrend = [{ x: xMin, y: fcSlope*xMin+fcInter }, { x: xMax, y: fcSlope*xMax+fcInter }];
+
   const fcDS = [
-    // Smooth curve
+    // Droite de tendance (régression linéaire)
     {
       label: 'FC moyenne (bpm)',
-      data: fcPts,
+      data: fcTrend,
       borderColor: '#1e3a5f', backgroundColor: 'rgba(30,58,95,.07)',
-      borderWidth: 2.5, pointRadius: 0, fill: true,
-      tension: 0.4, cubicInterpolationMode: 'monotone',
+      borderWidth: 2.5, pointRadius: 0, fill: false,
+      tension: 0,
     },
-    // Actual data points
+    // Points réels
     {
       label: '_fcpts',
       data: fcPts,
@@ -1307,6 +1322,17 @@ function drawCharts(test) {
             boxWidth:12, font:{size:10},
             filter: item => !item.text.startsWith('_'),
           }
+        },
+        title:{
+          display:true,
+          text:[
+            'COURBE FRÉQUENCE CARDIAQUE — Relation linéaire vitesse / FC',
+            `R² = ${fcR2.toFixed(3)}${fcR2>=0.99?' — excellente linéarité':fcR2>=0.97?' — très bonne linéarité':fcR2>=0.90?' — bonne linéarité':' — linéarité modérée'}`
+          ],
+          font:{ size:11, weight:'600' },
+          color:['#1e3a5f','#64748b'],
+          align:'start',
+          padding:{ bottom:8 }
         }
       }
     }
@@ -1698,7 +1724,7 @@ async function buildPDF(cl, test) {
     `LT2 (Seuil 2) : méthode Dmax — point de distance maximale à la droite reliant le premier et le dernier`,
     `point de la courbe lactate-${un} (à partir de LT1).`,
     `Les zones Z1–Z5 intègrent des plages de fréquence cardiaque et de ${un === 'km/h' ? 'vitesse' : 'puissance'}.`,
-    `Les zones Z6–Z7 sont des zones de ${un === 'km/h' ? 'vitesse' : 'puissance'} anaérobie (pas de repère FC fiable).`,
+    `La zone Z6 (Anaérobie) regroupe les anciennes Z6–Z7 : de ${un === 'km/h' ? 'vitesse' : 'puissance'} anaérobie (pas de repère FC fiable).`,
   ].forEach((l, i) => doc.text(l, M, noteY + 5.5 + i*4.2));
 
   // ── Bandeau pied de page ──
