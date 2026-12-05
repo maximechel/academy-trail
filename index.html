@@ -1488,92 +1488,8 @@ async function buildPDF(cl, test) {
   doc.text(cl.nom, xPos[0], p1InfoY+14); doc.setFont(undefined,'normal');
   values6.slice(1).forEach((v,i) => doc.text(v, xPos[i+1], p1InfoY+14));
 
-  // ── PALIERS TABLE ───────────────────────────────────
-  const palTableY = p1InfoY + 20 + 4;
-  doc.setTextColor(15,23,42); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
-  doc.text('DONNÉES DES PALIERS', M, palTableY - 1);
-  doc.setFont(undefined,'normal');
-
-  doc.autoTable({
-    head: [['Palier', `${un}`, 'FC moy. (bpm)', 'Lactate (mmol/L)']],
-    body: test.paliers.map((p, i) => [
-      String(i),
-      p.valeur !== null ? String(p.valeur) : '—',
-      p.fc     !== null ? String(p.fc)     : '—',
-      p.lactate !== null ? String(p.lactate) : '—',
-    ]),
-    startY: palTableY + 2,
-    theme: 'grid',
-    headStyles: { fillColor:[15,23,42], textColor:[148,163,184], fontStyle:'bold', fontSize:8, halign:'center' },
-    bodyStyles: { fontSize:8, halign:'center', cellPadding:2 },
-    alternateRowStyles: { fillColor:[248,250,252] },
-    margin: { left:M, right:M },
-  });
-
-  // ── LACTATE CHART ────────────────────────────────────
-  const lacStartY = doc.lastAutoTable.finalY + 8;
-  const lacCanvas = document.getElementById('ch-lactate');
-  const fcCanvas  = document.getElementById('ch-fc');
-  const maxLacH = H - 26 - 13 - lacStartY; // leave room for footer + refs encart
-  const lacH = Math.min(lacCanvas ? Math.round(CW * lacCanvas.height / lacCanvas.width) : 80, maxLacH);
-  const fcH  = Math.min(fcCanvas  ? Math.round(CW * fcCanvas.height  / fcCanvas.width)  : 80, 90);
-
-  doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
-  doc.text('COURBE LACTATE', M, lacStartY - 2);
-  doc.setFont(undefined,'normal');
-  if (lacCanvas && chLactate) {
-    doc.addImage(lacCanvas.toDataURL('image/png', 1.0), 'PNG', M, lacStartY, CW, lacH);
-  } else { pdfChartPlaceholder(doc, M, lacStartY, CW, 80, 'Courbe Lactate'); }
-
-  // ── PAGE 2 ──────────────────────────────────────────
-  doc.addPage();
-
-  // Header sombre modèle 2
-  const H2hdr = 22;
-  doc.setFillColor(15,23,42);
-  doc.rect(0, 0, W, H2hdr, 'F');
-
-  // Barre dégradée bleu → violet → rose
-  const gradSteps = 44;
-  for (let gi = 0; gi < gradSteps; gi++) {
-    const t = gi / gradSteps;
-    let gr, gg, gb;
-    if (t < 0.5) {
-      const t2 = t * 2;
-      gr = Math.round(37 + t2*(124-37)); gg = Math.round(99 + t2*(58-99)); gb = Math.round(235 + t2*(237-235));
-    } else {
-      const t2 = (t-0.5)*2;
-      gr = Math.round(124 + t2*(219-124)); gg = Math.round(58 + t2*(39-58)); gb = Math.round(237 + t2*(119-237));
-    }
-    doc.setFillColor(gr,gg,gb);
-    doc.rect(gi*(W/gradSteps), H2hdr, (W/gradSteps)+0.5, 2.5, 'F');
-  }
-
-  if (logo) { try { doc.addImage(logo,logoFmt,M,(H2hdr-logoP2.h)/2,logoP2.w,logoP2.h,'','FAST'); } catch{} }
-  doc.setTextColor(255,255,255);
-  doc.setFontSize(13); doc.setFont(undefined,'bold');
-  doc.text('ANALYSE & ZONES D\'INTENSITÉ', W/2, 10, {align:'center'});
-  doc.setFontSize(8); doc.setFont(undefined,'normal');
-  doc.text(`${cl.nom} — ${fmtDate(test.date)}`, W/2, 17, {align:'center'});
-
-  // ── Courbe FC avec R² ──
-  const fcLabelY = H2hdr + 2.5 + 5;
-  doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
-  doc.text('COURBE FRÉQUENCE CARDIAQUE — Relation linéaire vitesse / FC', M, fcLabelY);
-  if (r2fc !== null) {
-    doc.setFont(undefined,'normal'); doc.setFontSize(7); doc.setTextColor(100,116,139);
-    const r2Qual = r2fc >= 0.97 ? 'excellente linéarité' : r2fc >= 0.90 ? 'bonne linéarité' : 'linéarité modérée';
-    doc.text(`R² = ${r2fc.toFixed(3)} — ${r2Qual}`, W-M, fcLabelY, {align:'right'});
-  }
-  doc.setFont(undefined,'normal');
-  const fcImgY = fcLabelY + 3;
-  if (fcCanvas && chFC) {
-    doc.addImage(fcCanvas.toDataURL('image/png',1.0), 'PNG', M, fcImgY, CW, fcH);
-  } else { pdfChartPlaceholder(doc, M, fcImgY, CW, 60, 'Courbe FC'); }
-
-  let curY = fcImgY + fcH + 5;
-
-  // ── Résumé seuils compact ──
+  // ── LT1 / LT2 résumé compact (page 1, après client info) ──
+  let curY = p1InfoY + 20 + 5;
   const sCardH = 16, sCardW = (CW - 4) / 2;
   const fcMaxVal2 = r.fcMax || 200;
 
@@ -1600,7 +1516,7 @@ async function buildPDF(cl, test) {
 
   curY += sCardH + 7;
 
-  // ── Zones d'entraînement — design modèle 2 ──
+  // ── Zones d'entraînement (page 1) ──
   const isRun = un === 'km/h';
   doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
   doc.text('ZONES D\'ENTRAÎNEMENT', M, curY);
@@ -1702,7 +1618,7 @@ async function buildPDF(cl, test) {
     }
   });
 
-  // Note méthodologique
+  // Note méthodologique (page 1)
   const noteY = curY + r.zones.length * rowH + 8;
   doc.setFontSize(8); doc.setTextColor(30,58,95); doc.setFont(undefined,'bold');
   doc.text('Note méthodologique', M, noteY);
@@ -1714,6 +1630,86 @@ async function buildPDF(cl, test) {
     `Les zones Z1–Z5 intègrent des plages de fréquence cardiaque et de ${un === 'km/h' ? 'vitesse' : 'puissance'}.`,
     `La zone Z6 (Anaérobie) regroupe les anciennes Z6–Z7 : de ${un === 'km/h' ? 'vitesse' : 'puissance'} anaérobie (pas de repère FC fiable).`,
   ].forEach((l, i) => doc.text(l, M, noteY + 5.5 + i*4.2));
+
+  // ── PAGE 2 : courbes + tableau paliers ───────────────
+  doc.addPage();
+
+  // Header identique page 1
+  const H2hdr = 22;
+  doc.setFillColor(15,23,42);
+  doc.rect(0, 0, W, H2hdr, 'F');
+  const gradSteps = 44;
+  for (let gi = 0; gi < gradSteps; gi++) {
+    const t = gi / gradSteps;
+    let gr, gg, gb;
+    if (t < 0.5) {
+      const t2 = t * 2;
+      gr = Math.round(37 + t2*(124-37)); gg = Math.round(99 + t2*(58-99)); gb = Math.round(235 + t2*(237-235));
+    } else {
+      const t2 = (t-0.5)*2;
+      gr = Math.round(124 + t2*(219-124)); gg = Math.round(58 + t2*(39-58)); gb = Math.round(237 + t2*(119-237));
+    }
+    doc.setFillColor(gr,gg,gb);
+    doc.rect(gi*(W/gradSteps), H2hdr, (W/gradSteps)+0.5, 2.5, 'F');
+  }
+  if (logo) { try { doc.addImage(logo,logoFmt,M,(H2hdr-logoP2.h)/2,logoP2.w,logoP2.h,'','FAST'); } catch{} }
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(13); doc.setFont(undefined,'bold');
+  doc.text('COURBES & DONNÉES DES PALIERS', W/2, 10, {align:'center'});
+  doc.setFontSize(8); doc.setFont(undefined,'normal');
+  doc.text(`${cl.nom} — ${fmtDate(test.date)}`, W/2, 17, {align:'center'});
+
+  // Courbe Lactate
+  const lacCanvas = document.getElementById('ch-lactate');
+  const fcCanvas  = document.getElementById('ch-fc');
+  const lacH = Math.min(lacCanvas ? Math.round(CW * lacCanvas.height / lacCanvas.width) : 75, 75);
+  const fcH  = Math.min(fcCanvas  ? Math.round(CW * fcCanvas.height  / fcCanvas.width)  : 75, 75);
+
+  let p2Y = H2hdr + 2.5 + 6;
+  doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
+  doc.text('COURBE LACTATE', M, p2Y);
+  doc.setFont(undefined,'normal');
+  p2Y += 3;
+  if (lacCanvas && chLactate) {
+    doc.addImage(lacCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, lacH);
+  } else { pdfChartPlaceholder(doc, M, p2Y, CW, lacH, 'Courbe Lactate'); }
+  p2Y += lacH + 6;
+
+  // Courbe FC
+  doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
+  doc.text('COURBE FRÉQUENCE CARDIAQUE — Relation linéaire vitesse / FC', M, p2Y);
+  if (r2fc !== null) {
+    doc.setFont(undefined,'normal'); doc.setFontSize(7); doc.setTextColor(100,116,139);
+    const r2Qual = r2fc >= 0.97 ? 'excellente linéarité' : r2fc >= 0.90 ? 'bonne linéarité' : 'linéarité modérée';
+    doc.text(`R² = ${r2fc.toFixed(3)} — ${r2Qual}`, W-M, p2Y, {align:'right'});
+  }
+  doc.setFont(undefined,'normal');
+  p2Y += 3;
+  if (fcCanvas && chFC) {
+    doc.addImage(fcCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, fcH);
+  } else { pdfChartPlaceholder(doc, M, p2Y, CW, fcH, 'Courbe FC'); }
+  p2Y += fcH + 6;
+
+  // Tableau des paliers
+  doc.setTextColor(15,23,42); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
+  doc.text('DONNÉES DES PALIERS', M, p2Y);
+  doc.setFont(undefined,'normal');
+
+  doc.autoTable({
+    head: [['Palier', `${un}`, 'FC moy. (bpm)', 'Lactate (mmol/L)']],
+    body: test.paliers.map((p, i) => [
+      String(i),
+      p.valeur !== null ? String(p.valeur) : '—',
+      p.fc     !== null ? String(p.fc)     : '—',
+      p.lactate !== null ? String(p.lactate) : '—',
+    ]),
+    startY: p2Y + 2,
+    theme: 'grid',
+    headStyles: { fillColor:[15,23,42], textColor:[148,163,184], fontStyle:'bold', fontSize:8, halign:'center' },
+    bodyStyles: { fontSize:8, halign:'center', cellPadding:2 },
+    alternateRowStyles: { fillColor:[248,250,252] },
+    margin: { left:M, right:M },
+  });
 
   // ── Bandeau pied de page ──
   const total = doc.internal.getNumberOfPages();
