@@ -1534,14 +1534,12 @@ async function buildPDF(cl, test) {
   };
 
   const rowH = 15;
-  // Colonnes
+  // Colonnes (sans colonne Allure)
   const bW = 14;
-  const nX = M+bW+1;  const nW = isRun ? 36 : 42;
-  const fcX2 = nX+nW+1; const fcW2 = isRun ? 44 : 50;
+  const nX = M+bW+1;  const nW = 42;
+  const fcX2 = nX+nW+1; const fcW2 = 55;
   const spX2 = fcX2+fcW2+1;
-  const spW2 = isRun ? 37 : (M+CW-spX2);
-  const alX2 = spX2+spW2+1;
-  const alW2 = M+CW-alX2;
+  const spW2 = M+CW-spX2;
 
   r.zones.forEach((z, idx) => {
     const zc = zColors[z.id] || { acc:[100,100,100], text:[50,50,50] };
@@ -1606,16 +1604,6 @@ async function buildPDF(cl, test) {
     doc.setFontSize(8.5); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
     doc.text(`${z.minSp}–${z.maxSp} ${un}`, spMidX, cellY+9.8, {align:'center'});
 
-    // Cellule Allure (course uniquement)
-    if (isRun) {
-      doc.setFillColor(241,245,249); doc.setDrawColor(226,232,240);
-      doc.roundedRect(alX2, cellY, alW2, cellH, 1.5, 1.5, 'FD');
-      const alMidX = alX2+alW2/2;
-      doc.setFontSize(5); doc.setFont(undefined,'normal'); doc.setTextColor(148,163,184);
-      doc.text('Allure', alMidX, cellY+2.2, {align:'center'});
-      doc.setFontSize(7.5); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
-      doc.text(`${toAllure(z.maxSp)}–${toAllure(z.minSp)}`, alMidX, cellY+8, {align:'center'});
-    }
   });
 
   // Note méthodologique (page 1)
@@ -1655,15 +1643,16 @@ async function buildPDF(cl, test) {
   if (logo) { try { doc.addImage(logo,logoFmt,M,(H2hdr-logoP2.h)/2,logoP2.w,logoP2.h,'','FAST'); } catch{} }
   doc.setTextColor(255,255,255);
   doc.setFontSize(13); doc.setFont(undefined,'bold');
-  doc.text('COURBES & DONNÉES DES PALIERS', W/2, 10, {align:'center'});
+  doc.text('COURBES D\'ANALYSE', W/2, 10, {align:'center'});
   doc.setFontSize(8); doc.setFont(undefined,'normal');
   doc.text(`${cl.nom} — ${fmtDate(test.date)}`, W/2, 17, {align:'center'});
 
   // Courbe Lactate
   const lacCanvas = document.getElementById('ch-lactate');
   const fcCanvas  = document.getElementById('ch-fc');
-  const lacH = Math.min(lacCanvas ? Math.round(CW * lacCanvas.height / lacCanvas.width) : 75, 75);
-  const fcH  = Math.min(fcCanvas  ? Math.round(CW * fcCanvas.height  / fcCanvas.width)  : 75, 75);
+  // Répartir l'espace disponible (page - header - footer - refs - gaps) entre les 2 courbes
+  const p2ContentH = H - (H2hdr + 2.5) - 24 - 13 - 20; // espace utile
+  const chartH = Math.floor(p2ContentH / 2) - 8;        // hauteur par courbe (~95mm)
 
   let p2Y = H2hdr + 2.5 + 6;
   doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
@@ -1671,9 +1660,9 @@ async function buildPDF(cl, test) {
   doc.setFont(undefined,'normal');
   p2Y += 3;
   if (lacCanvas && chLactate) {
-    doc.addImage(lacCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, lacH);
-  } else { pdfChartPlaceholder(doc, M, p2Y, CW, lacH, 'Courbe Lactate'); }
-  p2Y += lacH + 6;
+    doc.addImage(lacCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, chartH);
+  } else { pdfChartPlaceholder(doc, M, p2Y, CW, chartH, 'Courbe Lactate'); }
+  p2Y += chartH + 8;
 
   // Courbe FC
   doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
@@ -1686,30 +1675,8 @@ async function buildPDF(cl, test) {
   doc.setFont(undefined,'normal');
   p2Y += 3;
   if (fcCanvas && chFC) {
-    doc.addImage(fcCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, fcH);
-  } else { pdfChartPlaceholder(doc, M, p2Y, CW, fcH, 'Courbe FC'); }
-  p2Y += fcH + 6;
-
-  // Tableau des paliers
-  doc.setTextColor(15,23,42); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
-  doc.text('DONNÉES DES PALIERS', M, p2Y);
-  doc.setFont(undefined,'normal');
-
-  doc.autoTable({
-    head: [['Palier', `${un}`, 'FC moy. (bpm)', 'Lactate (mmol/L)']],
-    body: test.paliers.map((p, i) => [
-      String(i),
-      p.valeur !== null ? String(p.valeur) : '—',
-      p.fc     !== null ? String(p.fc)     : '—',
-      p.lactate !== null ? String(p.lactate) : '—',
-    ]),
-    startY: p2Y + 2,
-    theme: 'grid',
-    headStyles: { fillColor:[15,23,42], textColor:[148,163,184], fontStyle:'bold', fontSize:8, halign:'center' },
-    bodyStyles: { fontSize:8, halign:'center', cellPadding:2 },
-    alternateRowStyles: { fillColor:[248,250,252] },
-    margin: { left:M, right:M },
-  });
+    doc.addImage(fcCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, chartH);
+  } else { pdfChartPlaceholder(doc, M, p2Y, CW, chartH, 'Courbe FC'); }
 
   // ── Bandeau pied de page ──
   const total = doc.internal.getNumberOfPages();
