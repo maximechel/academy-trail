@@ -1095,7 +1095,7 @@ function buildZonesHTML(r, un) {
 // ════════════════════════════════════════════════════
 //  SAVE TEST
 // ════════════════════════════════════════════════════
-function saveTest() {
+async function saveTest() {
   syncFormPaliers();
   const cl = DB.clients.find(c => c.id === curClientId); if (!cl) return;
   const test = {
