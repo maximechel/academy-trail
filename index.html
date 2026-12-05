@@ -195,6 +195,7 @@ tbody tr:hover td { background: #f8fafc; }
 .loading-cover { position: fixed; inset: 0; background: rgba(255,255,255,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; backdrop-filter: blur(4px); }
 .spinner { width: 38px; height: 38px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin .75s linear infinite; margin-bottom: .9rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
 
 /* ── SECTION LABEL ── */
 .section-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .6rem; }
@@ -253,6 +254,7 @@ tbody tr:hover td { background: #f8fafc; }
     </div>
   </div>
   <div class="topbar-right">
+    <span id="save-status" style="font-size:.75rem;color:rgba(255,255,255,.45);display:flex;align-items:center;gap:.35rem;margin-right:.4rem"></span>
     <button id="btn-logo2" class="btn btn-secondary btn-sm" onclick="document.getElementById('logo2-file').click()" title="Logo pied de page (signature)">🖼 Logo signature</button>
     <button class="btn btn-secondary btn-sm" onclick="exportData()" title="Exporter les données">⬇ Export</button>
     <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-file').click()" title="Importer les données">⬆ Import</button>
@@ -529,10 +531,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('import-file').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     const r = new FileReader();
-    r.onload = ev => {
+    r.onload = async ev => {
       try {
         DB = JSON.parse(ev.target.result);
-        saveDB();
+        await saveDB();
         renderClients();
         nav('clients');
         alert('Import réussi !');
@@ -544,13 +546,31 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('m-nom').addEventListener('keydown', e => { if (e.key === 'Enter') createClient(); });
 });
 
-// ── STORAGE (localStorage + Supabase cloud) ──────────
+// ── STORAGE (Supabase cloud = source de vérité) ───────
+function setSaveStatus(state) {
+  const el = document.getElementById('save-status');
+  if (!el) return;
+  if (state === 'saving') {
+    el.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#94a3b8;animation:pulse 1s infinite"></span> Sauvegarde…';
+    el.style.color = 'rgba(255,255,255,.45)';
+  } else if (state === 'saved') {
+    el.innerHTML = '✓ Sauvegardé';
+    el.style.color = '#4ade80';
+    setTimeout(() => { if (el.textContent.includes('Sauvegardé')) el.innerHTML = ''; }, 3000);
+  } else if (state === 'error') {
+    el.innerHTML = '⚠ Erreur sauvegarde cloud';
+    el.style.color = '#f87171';
+  } else {
+    el.innerHTML = '';
+  }
+}
+
 async function loadDB() {
-  // 1. Chargement rapide depuis localStorage (instantané)
+  // Cache local pour affichage instantané
   try { const raw = localStorage.getItem(DB_KEY); if (raw) DB = JSON.parse(raw); }
   catch { DB = { clients: [] }; }
 
-  // 2. Synchronisation depuis Supabase (source de vérité)
+  // Supabase = source de vérité (toujours prioritaire)
   if (sb) {
     try {
       const { data, error } = await sb.from('app_data').select('value').eq('key','lactatepro_db').single();
@@ -558,18 +578,22 @@ async function loadDB() {
         DB = data.value;
         localStorage.setItem(DB_KEY, JSON.stringify(DB));
       }
-    } catch {}
+    } catch (e) { console.warn('Supabase load:', e.message); }
   }
 }
 
-function saveDB() {
-  localStorage.setItem(DB_KEY, JSON.stringify(DB));
-  // Sauvegarde asynchrone vers Supabase (fire-and-forget)
-  if (sb) {
-    sb.from('app_data')
-      .upsert({ key: 'lactatepro_db', value: DB, updated_at: new Date().toISOString() }, { onConflict: 'key' })
-      .then(({ error }) => { if (error) console.error('Supabase save:', error.message); });
-  }
+async function saveDB() {
+  // Cache local immédiat
+  try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch {}
+
+  if (!sb) return;
+  setSaveStatus('saving');
+  try {
+    const { error } = await sb.from('app_data')
+      .upsert({ key: 'lactatepro_db', value: DB, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+    if (error) { console.error('Supabase save:', error.message); setSaveStatus('error'); }
+    else setSaveStatus('saved');
+  } catch (e) { console.error('Supabase save:', e.message); setSaveStatus('error'); }
 }
 function exportData() {
   const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
@@ -681,7 +705,7 @@ function openModalClient(id) {
   setTimeout(() => document.getElementById('m-nom').focus(), 80);
 }
 
-function createClient() {
+async function createClient() {
   const nom = document.getElementById('m-nom').value.trim();
   if (!nom) { alert('Nom requis.'); return; }
   const data = {
@@ -702,15 +726,15 @@ function createClient() {
     DB.clients.push({ id: uid(), ...data, tests: [] });
   }
 
-  saveDB();
+  await saveDB();
   editClientId = null;
   document.getElementById('modal-client').style.display = 'none';
   renderClients();
 }
 
-function deleteClient(id) {
+async function deleteClient(id) {
   if (!confirm('Supprimer ce client et tous ses tests ?')) return;
-  DB.clients = DB.clients.filter(c => c.id !== id); saveDB(); renderClients();
+  DB.clients = DB.clients.filter(c => c.id !== id); await saveDB(); renderClients();
 }
 
 function openClient(id) {
@@ -777,11 +801,11 @@ function openNewTest() {
   setBreadcrumb('form');
 }
 
-function deleteTest(id) {
+async function deleteTest(id) {
   if (!confirm('Supprimer ce test ?')) return;
   const cl = DB.clients.find(c => c.id === curClientId); if (!cl) return;
   cl.tests = (cl.tests||[]).filter(t => t.id !== id);
-  saveDB(); renderTests();
+  await saveDB(); renderTests();
 }
 
 function viewTest(id) {
@@ -898,7 +922,7 @@ function calcFcMeans() {
 // ════════════════════════════════════════════════════
 //  DMAX + LT1 + ZONES
 // ════════════════════════════════════════════════════
-function calcZones() {
+async function calcZones() {
   syncFormPaliers();
   const fcMax = parseInt(document.getElementById('f-fcmax').value) || 0;
   if (!fcMax) { alert('Saisir la FC max.'); return; }
@@ -1090,7 +1114,7 @@ function saveTest() {
     (cl.tests = cl.tests||[]).push(test);
   }
   curTestId = test.id;
-  saveDB();
+  await saveDB();
   if (test.resultats) { renderResultsView(test); }
   else { nav('tests'); }
 }
