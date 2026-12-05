@@ -1442,68 +1442,56 @@ async function buildPDF(cl, test) {
   };
 
   // ── PAGE 1 ──────────────────────────────────────────
-  // Header bar
-  doc.setFillColor(30,58,95);
-  doc.rect(0, 0, W, 30, 'F');
+  // Header sombre (même design que page 2)
+  const H1hdr = 22;
+  doc.setFillColor(15,23,42);
+  doc.rect(0, 0, W, H1hdr, 'F');
+
+  // Barre dégradée bleu → violet → rose
+  const gradStepsP1 = 44;
+  for (let gi = 0; gi < gradStepsP1; gi++) {
+    const t = gi / gradStepsP1;
+    let gr, gg, gb;
+    if (t < 0.5) {
+      const t2 = t * 2;
+      gr = Math.round(37 + t2*(124-37)); gg = Math.round(99 + t2*(58-99)); gb = Math.round(235 + t2*(237-235));
+    } else {
+      const t2 = (t-0.5)*2;
+      gr = Math.round(124 + t2*(219-124)); gg = Math.round(58 + t2*(39-58)); gb = Math.round(237 + t2*(119-237));
+    }
+    doc.setFillColor(gr,gg,gb);
+    doc.rect(gi*(W/gradStepsP1), H1hdr, (W/gradStepsP1)+0.5, 2.5, 'F');
+  }
 
   if (logo) {
-    try { doc.addImage(logo, logoFmt, M, (30 - logoP1.h) / 2, logoP1.w, logoP1.h, '', 'FAST'); } catch{}
+    try { doc.addImage(logo, logoFmt, M, (H1hdr - logoP1.h) / 2, logoP1.w, logoP1.h, '', 'FAST'); } catch{}
   }
 
   doc.setTextColor(255,255,255);
   doc.setFontSize(15); doc.setFont(undefined,'bold');
-  doc.text('COMPTE RENDU TEST D\'EFFORT', W/2, 13, {align:'center'});
+  doc.text('COMPTE RENDU TEST D\'EFFORT', W/2, 10, {align:'center'});
   doc.setFontSize(8.5); doc.setFont(undefined,'normal');
-  doc.text('Analyse Lactate & Fréquence Cardiaque', W/2, 20, {align:'center'});
-  doc.text(fmtDate(test.date), W-M, 13, {align:'right'});
+  doc.text('Analyse Lactate & Fréquence Cardiaque', W/2, 17, {align:'center'});
+  doc.text(fmtDate(test.date), W-M, 10, {align:'right'});
 
   // Client info
+  const p1InfoY = H1hdr + 2.5 + 4;
   doc.setFillColor(248,250,252); doc.setDrawColor(226,232,240);
-  doc.roundedRect(M, 34, CW, 20, 2, 2, 'FD');
+  doc.roundedRect(M, p1InfoY, CW, 20, 2, 2, 'FD');
   const labels6  = ['CLIENT','ÂGE','POIDS','TAILLE','MODALITÉ','FC MAX'];
   const clAge6 = getClientAge(cl);
   const values6  = [cl.nom, clAge6?clAge6+' ans':'—', cl.poids?cl.poids+' kg':'—', cl.taille?cl.taille+' cm':'—', test.modalite, r.fcMax+' bpm'];
   const xPos = [M+3, M+50, M+73, M+96, M+120, M+162];
   doc.setTextColor(100,116,139); doc.setFontSize(6.5);
-  labels6.forEach((l,i) => doc.text(l, xPos[i], 40));
+  labels6.forEach((l,i) => doc.text(l, xPos[i], p1InfoY+6));
   doc.setTextColor(15,23,42); doc.setFontSize(9); doc.setFont(undefined,'bold');
-  doc.text(cl.nom, xPos[0], 48); doc.setFont(undefined,'normal');
-  values6.slice(1).forEach((v,i) => doc.text(v, xPos[i+1], 48));
-
-  // LT1/LT2 bar
-  doc.setFillColor(255,255,255); doc.setDrawColor(226,232,240);
-  doc.roundedRect(M, 57, CW, 20, 2, 2, 'FD');
-
-  // LT1
-  doc.setFillColor(34,197,94); doc.roundedRect(M+3, 60, 3.5, 13, 1, 1, 'F');
-  doc.setTextColor(100,116,139); doc.setFontSize(6.5);
-  doc.text('LT1 — SEUIL 1', M+9.5, 64.5);
-  doc.setTextColor(15,23,42); doc.setFontSize(11); doc.setFont(undefined,'bold');
-  doc.text(`${r.lt1.valeur} ${un}`, M+9.5, 71.5);
-  doc.setFont(undefined,'normal'); doc.setFontSize(7.5); doc.setTextColor(100,116,139);
-  doc.text(`${r.lt1.fc} bpm · ${r.lt1.lactate} mmol/L`, M+9.5, 76.5);
-
-  // LT2
-  doc.setFillColor(239,68,68); doc.roundedRect(M+60, 60, 3.5, 13, 1, 1, 'F');
-  doc.setTextColor(100,116,139); doc.setFontSize(6.5);
-  doc.text('LT2 — SEUIL 2 (Dmax)', M+66, 64.5);
-  doc.setTextColor(15,23,42); doc.setFontSize(11); doc.setFont(undefined,'bold');
-  doc.text(`${r.lt2.valeur} ${un}`, M+66, 71.5);
-  doc.setFont(undefined,'normal'); doc.setFontSize(7.5); doc.setTextColor(100,116,139);
-  doc.text(`${r.lt2.fc} bpm · ${r.lt2.lactate} mmol/L`, M+66, 76.5);
-
-  // Paliers
-  doc.setFillColor(30,58,95); doc.roundedRect(M+130, 60, 3.5, 13, 1, 1, 'F');
-  doc.setTextColor(100,116,139); doc.setFontSize(6.5);
-  doc.text('PALIERS', M+136, 64.5);
-  doc.setTextColor(15,23,42); doc.setFontSize(11); doc.setFont(undefined,'bold');
-  doc.text(String(test.paliers.length), M+136, 71.5);
-  doc.setFont(undefined,'normal');
+  doc.text(cl.nom, xPos[0], p1InfoY+14); doc.setFont(undefined,'normal');
+  values6.slice(1).forEach((v,i) => doc.text(v, xPos[i+1], p1InfoY+14));
 
   // ── PALIERS TABLE ───────────────────────────────────
-  const palLabel = 'DONNÉES DES PALIERS';
-  doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
-  doc.text(palLabel, M, 82);
+  const palTableY = p1InfoY + 20 + 4;
+  doc.setTextColor(15,23,42); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
+  doc.text('DONNÉES DES PALIERS', M, palTableY - 1);
   doc.setFont(undefined,'normal');
 
   doc.autoTable({
@@ -1514,9 +1502,9 @@ async function buildPDF(cl, test) {
       p.fc     !== null ? String(p.fc)     : '—',
       p.lactate !== null ? String(p.lactate) : '—',
     ]),
-    startY: 85,
+    startY: palTableY + 2,
     theme: 'grid',
-    headStyles: { fillColor:[30,58,95], textColor:[255,255,255], fontStyle:'bold', fontSize:8, halign:'center' },
+    headStyles: { fillColor:[15,23,42], textColor:[148,163,184], fontStyle:'bold', fontSize:8, halign:'center' },
     bodyStyles: { fontSize:8, halign:'center', cellPadding:2 },
     alternateRowStyles: { fillColor:[248,250,252] },
     margin: { left:M, right:M },
