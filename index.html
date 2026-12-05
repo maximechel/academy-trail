@@ -1465,106 +1465,132 @@ async function buildPDF(cl, test) {
 
   const zonesStartY = 30 + fcH + 10;
 
-  // Zones table — design moderne avec % au-dessus des valeurs
+  // ── ZONES — Modèle 2 : header sombre + lignes avec deux cards (FC | Vitesse) ──
   const isRun = un === 'km/h';
-  const headCols = ['Zone', 'Intensité', 'Fréquence cardiaque', isRun ? 'Vitesse' : 'Puissance'];
-  if (isRun) headCols.push('Allure');
 
-  doc.autoTable({
-    head: [headCols],
-    body: r.zones.map(z => {
-      const row = [z.id, z.nom, '', ''];
-      if (isRun) row.push('');
-      return row;
-    }),
-    startY: zonesStartY,
-    theme: 'grid',
-    headStyles: { fillColor:[30,58,95], textColor:[255,255,255], fontStyle:'bold', fontSize:8.5, halign:'center', cellPadding:3.5 },
-    bodyStyles: { fontSize:9, halign:'center', cellPadding:3, minCellHeight:14 },
-    columnStyles: {
-      0: { fontStyle:'bold', cellWidth:13, halign:'center' },
-      1: { halign:'left',    cellWidth:50 },
-      2: { cellWidth:55 },
-      3: { cellWidth: isRun ? 38 : 64 },
-      ...(isRun ? { 4:{ cellWidth:26 } } : {}),
-    },
-    didParseCell: data => {
-      if (data.section === 'body') {
-        const zid = r.zones[data.row.index]?.id;
-        if (ZBg[zid]) {
-          data.cell.styles.fillColor = ZBg[zid];
-          data.cell.styles.textColor = [15,23,42];
-        }
-      }
-    },
-    didDrawCell: data => {
-      if (data.section !== 'body') return;
-      const z = r.zones[data.row.index];
-      if (!z) return;
-      const { x, y, width, height } = data.cell;
-      const cx = x + width / 2;
-      const cy = y + height / 2;
+  const ZColorsRgb = {
+    Z1:[59,130,246], Z2:[34,197,94],  Z3:[234,179,8],
+    Z4:[249,115,22], Z5:[239,68,68],  Z6:[139,92,246], Z7:[236,72,153]
+  };
 
-      // Accent bar + zone ID
-      if (data.column.index === 0) {
-        const zid = z.id;
-        if (ZAcc[zid]) {
-          doc.setFillColor(...ZAcc[zid]);
-          doc.rect(x, y, 2.5, height, 'F');
-        }
-        return;
-      }
+  // Header sombre
+  const hdrH  = 13;
+  const hdrY  = zonesStartY;
+  doc.setFillColor(15, 23, 42);
+  doc.rect(M, hdrY, CW, hdrH, 'F');
 
-      // Colonne Fréquence cardiaque
-      if (data.column.index === 2) {
-        const minHR = z.minHR, maxHR = z.maxHR;
-        const fcMaxVal = r.fcMax || 200;
-        if (minHR && maxHR) {
-          const pMin = Math.round(minHR / fcMaxVal * 100);
-          const pMax = Math.round(maxHR / fcMaxVal * 100);
-          doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(110,130,160);
-          doc.text(`${pMin} – ${pMax} % FC max`, cx, cy - 2, {align:'center'});
-          doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
-          doc.text(`${minHR} – ${maxHR} bpm`, cx, cy + 3.5, {align:'center'});
-        } else if (minHR) {
-          const pMin = Math.round(minHR / fcMaxVal * 100);
-          doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(110,130,160);
-          doc.text(`> ${pMin} % FC max`, cx, cy - 2, {align:'center'});
-          doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
-          doc.text(`> ${minHR} bpm`, cx, cy + 3.5, {align:'center'});
-        } else {
-          doc.setFontSize(9); doc.setFont(undefined,'normal'); doc.setTextColor(160,170,185);
-          doc.text('—', cx, cy + 1, {align:'center'});
-        }
-        return;
-      }
+  // Barre dégradé (3 segments : bleu / violet / rose)
+  const barH = 2, barW = CW / 3;
+  doc.setFillColor(59,130,246);  doc.rect(M,           hdrY, barW, barH, 'F');
+  doc.setFillColor(139,92,246);  doc.rect(M + barW,    hdrY, barW, barH, 'F');
+  doc.setFillColor(236,72,153);  doc.rect(M + 2*barW,  hdrY, barW, barH, 'F');
 
-      // Colonne Vitesse / Puissance
-      if (data.column.index === 3) {
-        const pctMin = maxSpVal > 0 ? Math.round(z.minSp / maxSpVal * 100) : 0;
-        const pctMax = maxSpVal > 0 ? Math.round(z.maxSp / maxSpVal * 100) : 0;
-        const unitLabel = isRun ? '% vit. max' : '% puis. max';
-        doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(110,130,160);
-        doc.text(`${pctMin} – ${pctMax} ${unitLabel}`, cx, cy - 2, {align:'center'});
-        doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
-        doc.text(`${z.minSp} – ${z.maxSp} ${un}`, cx, cy + 3.5, {align:'center'});
-        return;
-      }
+  // Titre header
+  doc.setTextColor(248,250,252); doc.setFontSize(10); doc.setFont(undefined,'bold');
+  doc.text('ZONES D\'ENTRAÎNEMENT', M + 5, hdrY + 7.5);
+  doc.setFont(undefined,'normal'); doc.setFontSize(6.5); doc.setTextColor(148,163,184);
+  doc.text(
+    `Basées sur les seuils lactiques — Modalité ${isRun ? 'course à pied' : 'cyclisme'}`,
+    M + 5, hdrY + 11.5
+  );
 
-      // Colonne Allure (course uniquement)
-      if (data.column.index === 4 && isRun) {
-        const aFast = toAllure(z.maxSp); // vitesse max → allure la plus rapide
-        const aSlow = toAllure(z.minSp); // vitesse min → allure la plus lente
-        doc.setFontSize(8.5); doc.setFont(undefined,'normal'); doc.setTextColor(15,23,42);
-        doc.text(`${aFast} – ${aSlow}`, cx, cy + 1.5, {align:'center'});
-      }
-    },
-    alternateRowStyles: {},
-    margin: { left:M, right:M },
+  // Dimensions des lignes et des cards
+  const rowH    = 18;
+  const colZW   = 17;   // largeur col zone (Z1…)
+  const colNmW  = 44;   // largeur col nom
+  const gapNmC  = 3;    // espace entre nom et cards
+  const cardGap = 2;    // espace entre les deux cards
+  const cardW   = (CW - colZW - colNmW - gapNmC - cardGap) / 2;  // ~58 mm
+  const fcMaxVal = r.fcMax || 200;
+
+  r.zones.forEach((z, i) => {
+    const rowY = hdrY + hdrH + i * rowH;
+    const zColor = ZColorsRgb[z.id] || [139,92,246];
+
+    // Fond alterné
+    doc.setFillColor(i % 2 === 0 ? 249 : 255, i % 2 === 0 ? 250 : 255, i % 2 === 0 ? 251 : 255);
+    doc.rect(M, rowY, CW, rowH, 'F');
+
+    // Séparateur bas de ligne
+    doc.setDrawColor(226,232,240); doc.setLineWidth(0.3);
+    doc.line(M, rowY + rowH, M + CW, rowY + rowH);
+
+    // ── Zone code (Z1…) + barre colorée ──
+    const zCX = M + colZW / 2;
+    doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.setTextColor(...zColor);
+    doc.text(z.id, zCX, rowY + rowH / 2 - 1, {align:'center'});
+    doc.setFillColor(...zColor);
+    doc.rect(zCX - 6, rowY + rowH / 2 + 2, 12, 1.5, 'F');
+
+    // ── Nom de la zone ──
+    doc.setFontSize(8); doc.setFont(undefined,'normal'); doc.setTextColor(51,65,85);
+    const nmLines = doc.splitTextToSize(z.nom, colNmW - 2);
+    if (nmLines.length > 1) {
+      doc.text(nmLines[0], M + colZW + 2, rowY + rowH / 2 - 1.5);
+      doc.text(nmLines[1], M + colZW + 2, rowY + rowH / 2 + 3.5);
+    } else {
+      doc.text(z.nom, M + colZW + 2, rowY + rowH / 2 + 1);
+    }
+
+    // ── Cards ──
+    const cardY = rowY + 2.5;
+    const cardH = rowH - 5;   // 13 mm
+    const fcCX  = M + colZW + colNmW + gapNmC;
+    const spCX  = fcCX + cardW + cardGap;
+
+    // Card FC
+    doc.setFillColor(248,250,252); doc.setDrawColor(226,232,240); doc.setLineWidth(0.3);
+    doc.roundedRect(fcCX, cardY, cardW, cardH, 1.5, 1.5, 'FD');
+    doc.setFontSize(5.5); doc.setFont(undefined,'normal'); doc.setTextColor(148,163,184);
+    doc.text('FRÉQ. CARDIAQUE', fcCX + 2, cardY + 3.5);
+
+    if (z.minHR && z.maxHR) {
+      const pMin = Math.round(z.minHR / fcMaxVal * 100);
+      const pMax = Math.round(z.maxHR / fcMaxVal * 100);
+      doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(100,116,139);
+      doc.text(`${pMin} – ${pMax} % FC max`, fcCX + 2, cardY + 7);
+      doc.setFontSize(8.5); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
+      doc.text(`${z.minHR} – ${z.maxHR} bpm`, fcCX + 2, cardY + 11);
+    } else if (z.minHR) {
+      const pMin = Math.round(z.minHR / fcMaxVal * 100);
+      doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(100,116,139);
+      doc.text(`> ${pMin} % FC max`, fcCX + 2, cardY + 7);
+      doc.setFontSize(8.5); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
+      doc.text(`> ${z.minHR} bpm`, fcCX + 2, cardY + 11);
+    } else {
+      doc.setFontSize(7); doc.setTextColor(160,170,185);
+      doc.text('—', fcCX + cardW / 2, cardY + cardH / 2 + 1, {align:'center'});
+    }
+
+    // Card Vitesse / Puissance
+    doc.setFillColor(248,250,252); doc.setDrawColor(226,232,240); doc.setLineWidth(0.3);
+    doc.roundedRect(spCX, cardY, cardW, cardH, 1.5, 1.5, 'FD');
+    doc.setFontSize(5.5); doc.setFont(undefined,'normal'); doc.setTextColor(148,163,184);
+    doc.text(isRun ? 'VITESSE DE COURSE' : 'PUISSANCE', spCX + 2, cardY + 3.5);
+
+    const pctMin = maxSpVal > 0 ? Math.round(z.minSp / maxSpVal * 100) : 0;
+    const pctMax = maxSpVal > 0 ? Math.round(z.maxSp / maxSpVal * 100) : 0;
+    const unitLbl = isRun ? '% vit. max' : '% puis. max';
+    doc.setFontSize(6.5); doc.setFont(undefined,'normal'); doc.setTextColor(100,116,139);
+    doc.text(`${pctMin} – ${pctMax} ${unitLbl}`, spCX + 2, cardY + 7);
+    doc.setFontSize(8.5); doc.setFont(undefined,'bold'); doc.setTextColor(15,23,42);
+    doc.text(`${z.minSp} – ${z.maxSp} ${un}`, spCX + 2, cardY + 11);
+
+    if (isRun) {
+      const aFast = toAllure(z.maxSp);
+      const aSlow  = toAllure(z.minSp);
+      doc.setFontSize(5.5); doc.setFont(undefined,'normal'); doc.setTextColor(148,163,184);
+      doc.text(`${aFast} – ${aSlow} / km`, spCX + 2, cardY + 13.5);
+    }
   });
 
+  // Bordure basse de la section zones
+  doc.setDrawColor(226,232,240); doc.setLineWidth(0.3);
+  const zonesEndY = hdrY + hdrH + r.zones.length * rowH;
+  doc.line(M, zonesEndY, M + CW, zonesEndY);
+
   // Note méthodologique
-  const noteY = doc.lastAutoTable.finalY + 10;
+  const noteY = zonesEndY + 8;
   doc.setFontSize(8); doc.setTextColor(30,58,95); doc.setFont(undefined,'bold');
   doc.text('Note méthodologique', M, noteY);
   doc.setFont(undefined,'normal'); doc.setFontSize(7.5); doc.setTextColor(100,116,139);
