@@ -1360,6 +1360,26 @@ function drawCharts(test) {
 // ════════════════════════════════════════════════════
 //  PDF GENERATION
 // ════════════════════════════════════════════════════
+
+// Rendu off-screen d'un graphique Chart.js à résolution fixe (pour PDF net)
+function offscreenChartPNG(datasets, options, pxW, pxH) {
+  const tmp = document.createElement('canvas');
+  tmp.width = pxW; tmp.height = pxH;
+  tmp.style.cssText = 'position:absolute;left:-9999px;top:-9999px;visibility:hidden';
+  document.body.appendChild(tmp);
+  try {
+    const ch = new Chart(tmp.getContext('2d'), {
+      type:'line', data:{ datasets },
+      options:{ ...options, animation:false, responsive:false, devicePixelRatio:1 },
+    });
+    const url = tmp.toDataURL('image/png', 1.0);
+    ch.destroy();
+    return url;
+  } finally {
+    document.body.removeChild(tmp);
+  }
+}
+
 async function genPDF() {
   const cl = DB.clients.find(c => c.id === curClientId);
   const test = (cl?.tests||[]).find(t => t.id === curTestId);
@@ -1665,21 +1685,60 @@ async function buildPDF(cl, test) {
   doc.setFontSize(8); doc.setFont(undefined,'normal');
   doc.text(`${cl.nom} — ${fmtDate(test.date)}`, W/2, 17, {align:'center'});
 
-  // Courbe Lactate
-  const lacCanvas = document.getElementById('ch-lactate');
-  const fcCanvas  = document.getElementById('ch-fc');
-  // Répartir l'espace disponible (page - header - footer - refs - gaps) entre les 2 courbes
-  const p2ContentH = H - (H2hdr + 2.5) - 24 - 13 - 20; // espace utile
-  const chartH = Math.floor(p2ContentH / 2) - 8;        // hauteur par courbe (~95mm)
+  // ── Charts off-screen à 150 DPI pour un rendu net dans le PDF ──
+  const chartH = 76;  // mm — ratio 2.4:1 avec CW=182mm, proportions élégantes
+  const pxPerMm = 150 / 25.4;
+  const pxW = Math.round(CW * pxPerMm);   // ~1075 px
+  const pxH = Math.round(chartH * pxPerMm); // ~449 px
+
+  const p_pdf  = r.paliers.filter(p => p.valeur !== null && p.lactate !== null);
+  const pfc_pdf = r.paliers.filter(p => p.valeur !== null && p.fc !== null);
+
+  // — Courbe Lactate : parabole de tendance (degré 2) ——
+  const lacPts_p = p_pdf.map(x => ({ x: x.valeur, y: x.lactate }));
+  const lxs = lacPts_p.map(pt => pt.x), lys = lacPts_p.map(pt => pt.y);
+  const lMod = polyFit(lxs, lys, 2);
+  const lX0 = lxs[0], lX1 = lxs[lxs.length - 1];
+  const lacTrend_p = Array.from({ length: 80 }, (_, i) => {
+    const x = lX0 + (lX1 - lX0) * i / 79;
+    return { x, y: Math.max(0, evalFit(lMod, x)) };
+  });
+  const lacDS_p = [
+    { label:'Lactate (mmol/L)', data:lacTrend_p, borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.08)', borderWidth:2, pointRadius:0, fill:true, tension:0 },
+    { label:'_pts', data:lacPts_p, borderColor:'#1e293b', backgroundColor:'#fff', borderWidth:1.5, pointRadius:4, showLine:false, fill:false },
+  ];
+  if (r.dmaxLine) lacDS_p.push({ label:'Droite Dmax', data:r.dmaxLine, borderColor:'#94a3b8', borderWidth:1.5, borderDash:[5,5], pointRadius:0, fill:false, tension:0 });
+  lacDS_p.push({ label:`LT1 (${r.lt1.valeur} ${un})`, data:[{x:r.lt1.valeur,y:0},{x:r.lt1.valeur,y:r.lt1.lactate+.3}], borderColor:'#22c55e', borderWidth:1.5, borderDash:[4,4], pointRadius:[0,6], pointBackgroundColor:'#22c55e', fill:false, tension:0 });
+  lacDS_p.push({ label:`LT2 / ModDmax (${r.lt2.valeur} ${un})`, data:[{x:r.lt2.valeur,y:0},{x:r.lt2.valeur,y:r.lt2.lactate+.3}], borderColor:'#ef4444', borderWidth:1.5, borderDash:[4,4], pointRadius:[0,6], pointBackgroundColor:'#ef4444', fill:false, tension:0 });
+
+  // — Courbe FC : droite de tendance (régression linéaire) ——
+  const fcPts_p = pfc_pdf.map(x => ({ x: x.valeur, y: x.fc }));
+  const fN=fcPts_p.length, fSX=fcPts_p.reduce((s,p)=>s+p.x,0), fSY=fcPts_p.reduce((s,p)=>s+p.y,0);
+  const fSXY=fcPts_p.reduce((s,p)=>s+p.x*p.y,0), fSX2=fcPts_p.reduce((s,p)=>s+p.x*p.x,0);
+  const fSl=fN>1?(fN*fSXY-fSX*fSY)/(fN*fSX2-fSX*fSX):0, fIn=fN>1?(fSY-fSl*fSX)/fN:fSY/fN;
+  const fX0=fcPts_p[0].x, fX1=fcPts_p[fcPts_p.length-1].x;
+  const fcDS_p = [
+    { label:'FC moyenne (bpm)', data:[{x:fX0,y:fSl*fX0+fIn},{x:fX1,y:fSl*fX1+fIn}], borderColor:'#1e3a5f', backgroundColor:'rgba(30,58,95,.07)', borderWidth:2, pointRadius:0, fill:false, tension:0 },
+    { label:'_pts', data:fcPts_p, borderColor:'#fff', backgroundColor:'#1e3a5f', borderWidth:1.5, pointRadius:4, showLine:false, fill:false },
+    { label:`FC LT1 (${r.lt1.fc} bpm)`, data:[{x:fX0,y:r.lt1.fc},{x:fX1,y:r.lt1.fc}], borderColor:'#22c55e', borderWidth:1.5, borderDash:[5,5], pointRadius:0, fill:false, tension:0 },
+    { label:`FC LT2 (${r.lt2.fc} bpm)`, data:[{x:fX0,y:r.lt2.fc},{x:fX1,y:r.lt2.fc}], borderColor:'#ef4444', borderWidth:1.5, borderDash:[5,5], pointRadius:0, fill:false, tension:0 },
+    { label:`FC max (${r.fcMax} bpm)`,  data:[{x:fX0,y:r.fcMax},{x:fX1,y:r.fcMax}],   borderColor:'#94a3b8', borderWidth:1,   borderDash:[3,3], pointRadius:0, fill:false, tension:0 },
+  ];
+
+  const xAxisOpts = { type:'linear', title:{ display:true, text:un==='km/h'?'Vitesse (km/h)':'Puissance (W)', font:{size:9} }, ticks:{ font:{size:8} } };
+  const baseOpts  = {
+    plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{size:9}, filter:item=>!item.text.startsWith('_') } }, title:{display:false} },
+    layout:{ padding:{ left:2, right:8, top:6, bottom:0 } },
+  };
+  const lacPng = offscreenChartPNG(lacDS_p, { ...baseOpts, scales:{ x:xAxisOpts, y:{ title:{display:true,text:'Lactate (mmol/L)',font:{size:9}}, ticks:{font:{size:8}}, min:0 } } }, pxW, pxH);
+  const fcPng  = offscreenChartPNG(fcDS_p,  { ...baseOpts, scales:{ x:xAxisOpts, y:{ title:{display:true,text:'Fréquence cardiaque (bpm)',font:{size:9}}, ticks:{font:{size:8}}, min:0 } } }, pxW, pxH);
 
   let p2Y = H2hdr + 2.5 + 6;
   doc.setTextColor(30,58,95); doc.setFontSize(7.5); doc.setFont(undefined,'bold');
   doc.text('COURBE LACTATE', M, p2Y);
   doc.setFont(undefined,'normal');
   p2Y += 3;
-  if (lacCanvas && chLactate) {
-    doc.addImage(lacCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, chartH);
-  } else { pdfChartPlaceholder(doc, M, p2Y, CW, chartH, 'Courbe Lactate'); }
+  doc.addImage(lacPng, 'PNG', M, p2Y, CW, chartH);
   p2Y += chartH + 8;
 
   // Courbe FC
@@ -1692,9 +1751,7 @@ async function buildPDF(cl, test) {
   }
   doc.setFont(undefined,'normal');
   p2Y += 3;
-  if (fcCanvas && chFC) {
-    doc.addImage(fcCanvas.toDataURL('image/png',1.0), 'PNG', M, p2Y, CW, chartH);
-  } else { pdfChartPlaceholder(doc, M, p2Y, CW, chartH, 'Courbe FC'); }
+  doc.addImage(fcPng, 'PNG', M, p2Y, CW, chartH);
 
   // ── Bandeau pied de page ──
   const total = doc.internal.getNumberOfPages();
