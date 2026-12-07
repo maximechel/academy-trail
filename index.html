@@ -1208,34 +1208,32 @@ function drawCharts(test) {
   // ── LACTATE ──
   const lacPts = p.map(x => ({ x: x.valeur, y: x.lactate }));
 
+  // Régression parabolique (degré 2) sur tous les points mesurés
+  const lacXs = lacPts.map(pt => pt.x);
+  const lacYs = lacPts.map(pt => pt.y);
+  const lacModel = polyFit(lacXs, lacYs, 2);
+  const lacXmin = lacXs[0], lacXmax = lacXs[lacXs.length - 1];
+  const lacTrend = Array.from({ length: 80 }, (_, i) => {
+    const x = lacXmin + (lacXmax - lacXmin) * i / 79;
+    return { x, y: Math.max(0, evalFit(lacModel, x)) };
+  });
+
   const lacDS = [
-    // Données mesurées (points seuls, sans ligne)
+    // Courbe de tendance parabolique
     {
-      label: 'Données',
+      label: 'Lactate (mmol/L)',
+      data: lacTrend,
+      borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)',
+      borderWidth: 2.5, pointRadius: 0, fill: true, tension: 0,
+    },
+    // Points mesurés
+    {
+      label: '_lacpts',
       data: lacPts,
       borderColor: '#1e293b', backgroundColor: '#fff',
       borderWidth: 2, pointRadius: 5, showLine: false, fill: false,
     },
   ];
-
-  if (r && r.fitCurve) {
-    // Courbe ajustée (régression polynomiale degré 3, façon ModDmax)
-    lacDS.push({
-      label: 'Courbe ajustée',
-      data: r.fitCurve,
-      borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)',
-      borderWidth: 2.5, pointRadius: 0, fill: true, tension: 0,
-    });
-  } else {
-    // Pas assez de points pour l'ajustement : courbe lissée brute
-    lacDS.push({
-      label: 'Lactate (mmol/L)',
-      data: lacPts,
-      borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)',
-      borderWidth: 2.5, pointRadius: 0, fill: true,
-      tension: 0.4, cubicInterpolationMode: 'monotone',
-    });
-  }
 
   if (r) {
     if (r.dmaxLine) {
