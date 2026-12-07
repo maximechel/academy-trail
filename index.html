@@ -168,7 +168,7 @@ tbody tr:hover td { background: #f8fafc; }
 .zone-label { padding: .25rem .55rem; border-radius: 6px; font-weight: 800; font-size: .82rem; }
 
 /* ── CHART ── */
-.chart-container { position: relative; height: 320px; }
+.chart-container { position: relative; height: 420px; }
 
 /* ── DIVIDER ── */
 .divider { height: 1px; background: var(--border); margin: 1.1rem 0; }
@@ -779,6 +779,7 @@ function renderTests() {
       </div>
       <div style="display:flex;gap:.45rem">
         <button class="btn btn-secondary btn-sm" onclick="viewTest('${t.id}')">📊 Voir</button>
+        <button class="btn btn-secondary btn-sm" onclick="openEditTest('${t.id}')" title="Modifier le test">✏️</button>
         <button class="btn btn-danger btn-sm" onclick="deleteTest('${t.id}')">🗑</button>
       </div>
     </div>`;
@@ -797,6 +798,25 @@ function openNewTest() {
   document.getElementById('zones-preview').style.display = 'none';
   onModalChange();
   renderPaliersForm();
+  showView('form');
+  setBreadcrumb('form');
+}
+
+function openEditTest(id) {
+  const cl = DB.clients.find(c => c.id === curClientId); if (!cl) return;
+  const t = (cl.tests||[]).find(t => t.id === id); if (!t) return;
+  curTestId = id;
+  formPaliers = t.paliers ? JSON.parse(JSON.stringify(t.paliers)) : defaultPaliers();
+  formResultats = t.resultats || null;
+  document.getElementById('f-date').value = t.date || new Date().toISOString().slice(0,10);
+  document.getElementById('f-modalite').value = t.modalite || 'Tapis roulant';
+  document.getElementById('f-fcmax').value = t.fcMax || '';
+  document.getElementById('f-fc-raw').value = '';
+  document.getElementById('fc-status').textContent = '';
+  document.getElementById('zones-preview').style.display = formResultats ? 'block' : 'none';
+  onModalChange();
+  renderPaliersForm();
+  document.getElementById('view-form').querySelector('h1').textContent = '✏️ Modifier le test';
   showView('form');
   setBreadcrumb('form');
 }
