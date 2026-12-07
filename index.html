@@ -832,6 +832,16 @@ function viewTest(id) {
   const cl = DB.clients.find(c => c.id === curClientId); if (!cl) return;
   const t = (cl.tests||[]).find(t => t.id === id); if (!t) return;
   curTestId = id;
+
+  // Recalcul automatique avec l'algorithme actuel (met à jour les anciens tests)
+  if (t.paliers && t.fcMax) {
+    const valid = t.paliers.filter(p => p.valeur !== null && p.lactate !== null && p.fc !== null);
+    if (valid.length >= 4) {
+      const fresh = computeZones(valid, t.fcMax);
+      if (fresh) { t.resultats = fresh; saveDB(); }
+    }
+  }
+
   renderResultsView(t);
 }
 
