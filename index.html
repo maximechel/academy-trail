@@ -1224,7 +1224,7 @@ function drawCharts(test) {
   const lacEffort = lacPts.filter(pt => pt.x > 0);
   const lacXs = lacEffort.map(pt => pt.x);
   const lacYs = lacEffort.map(pt => pt.y);
-  const lacModel = polyFit(lacXs, lacYs, 2);
+  const lacModel = polyFit(lacXs, lacYs, 3);
   const lacXmin = lacXs[0], lacXmax = lacXs[lacXs.length - 1];
   const lacTrend = Array.from({ length: 80 }, (_, i) => {
     const x = lacXmin + (lacXmax - lacXmin) * i / 79;
@@ -1711,7 +1711,7 @@ async function buildPDF(cl, test) {
   const lacPts_p = p_pdf.map(x => ({ x: x.valeur, y: x.lactate }));
   const lacEffort_p = lacPts_p.filter(pt => pt.x > 0);
   const lxs = lacEffort_p.map(pt => pt.x), lys = lacEffort_p.map(pt => pt.y);
-  const lMod = polyFit(lxs, lys, 2);
+  const lMod = polyFit(lxs, lys, 3);
   const lX0 = lxs[0], lX1 = lxs[lxs.length - 1];
   const lacTrend_p = Array.from({ length: 80 }, (_, i) => {
     const x = lX0 + (lX1 - lX0) * i / 79;
