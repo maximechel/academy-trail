@@ -1219,9 +1219,9 @@ function drawCharts(test) {
   // ── LACTATE ──
   const lacPts = p.map(x => ({ x: x.valeur, y: x.lactate }));
 
-  // Régression parabolique (degré 2) sur les paliers d'effort uniquement (valeur > 0)
-  // Le palier repos (vitesse 0) reste affiché comme point brut mais n'influence pas la courbe
-  const lacEffort = lacPts.filter(pt => pt.x > 0);
+  // Régression cubique (degré 3) à partir du seuil 1 (LT1) — évite l'oscillation sur le plateau initial
+  const lt1Val = (r && r.lt1) ? r.lt1.valeur : null;
+  const lacEffort = lacPts.filter(pt => lt1Val ? pt.x >= lt1Val : pt.x > 0);
   const lacXs = lacEffort.map(pt => pt.x);
   const lacYs = lacEffort.map(pt => pt.y);
   const lacModel = polyFit(lacXs, lacYs, 3);
@@ -1707,9 +1707,10 @@ async function buildPDF(cl, test) {
   const p_pdf  = r.paliers.filter(p => p.valeur !== null && p.lactate !== null);
   const pfc_pdf = r.paliers.filter(p => p.valeur !== null && p.fc !== null);
 
-  // — Courbe Lactate : parabole de tendance (degré 2) sur paliers d'effort (valeur > 0) ——
+  // — Courbe Lactate : régression cubique (degré 3) à partir de LT1 ——
   const lacPts_p = p_pdf.map(x => ({ x: x.valeur, y: x.lactate }));
-  const lacEffort_p = lacPts_p.filter(pt => pt.x > 0);
+  const lt1Val_p = (r.lt1) ? r.lt1.valeur : null;
+  const lacEffort_p = lacPts_p.filter(pt => lt1Val_p ? pt.x >= lt1Val_p : pt.x > 0);
   const lxs = lacEffort_p.map(pt => pt.x), lys = lacEffort_p.map(pt => pt.y);
   const lMod = polyFit(lxs, lys, 3);
   const lX0 = lxs[0], lX1 = lxs[lxs.length - 1];
