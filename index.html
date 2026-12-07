@@ -1001,9 +1001,10 @@ function interpAt(valid, x, key) {
 }
 
 function computeZones(valid, fcMax) {
-  // — LT1 : dernier palier (à partir du palier 1) où lactate ≤ lactate(palier 1) + 0.5
-  //   Le palier 0 (repos) n'entre pas dans ce calcul mais reste conservé pour les zones.
-  const ref = valid.length > 1 ? 1 : 0;
+  // — LT1 : dernier palier (à partir du 1er palier d'effort, valeur > 0) où lactate ≤ lactate(palier 1) + 0.5
+  //   Le palier repos (valeur = 0) n'entre pas dans ce calcul, qu'il soit saisi ou non.
+  const refIdx = valid.findIndex(p => p.valeur > 0);
+  const ref = refIdx >= 0 ? refIdx : 0;
   const baseLactate = valid[ref].lactate;
   let lt1i = ref;
   for (let i = ref; i < valid.length; i++) {
