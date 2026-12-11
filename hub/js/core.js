@@ -70,22 +70,26 @@ function trendChart(canvasId, pts, label, unit, color = '#2563eb', baseline = tr
   const el = document.getElementById(canvasId); if (!el) return;
   destroyChart(canvasId);
   const labels = pts.map(p => fmtDateShort(p.d));
+  const many = pts.length > 14;
   const ds = [{
-    label: `${label}${unit ? ' (' + unit + ')' : ''}`, data: pts.map(p => p.v), borderColor: color, backgroundColor: color + '1f',
-    fill: true, tension: .25, borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: '#fff', pointBorderColor: color, pointBorderWidth: 2,
+    label: `${label}${unit ? ' (' + unit + ')' : ''}`, data: pts.map(p => p.v), borderColor: color, backgroundColor: 'transparent',
+    fill: false, tension: .3, borderWidth: 2, pointRadius: many ? 0 : 3, pointHoverRadius: 5, pointBackgroundColor: color, pointBorderWidth: 0,
   }];
   if (baseline && pts.length > 2) {
     ds.push({
-      label: 'Moyenne des 4 tests précédents', borderColor: '#94a3b8', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0,
+      label: 'Moyenne des 4 tests précédents', borderColor: color + '66', borderDash: [4, 4], borderWidth: 1, pointRadius: 0, fill: false, tension: 0,
       data: pts.map((_, i) => { if (i === 0) return null; const prev = pts.slice(Math.max(0, i - 4), i).map(p => p.v); return prev.reduce((a, b) => a + b, 0) / prev.length; }),
     });
   }
   H.charts[canvasId] = new Chart(el, {
     type: 'line', data: { labels, datasets: ds },
     options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: ds.length > 1, position: 'bottom', labels: { boxWidth: 14, font: { size: 11 } } } },
-      scales: { x: { grid: { display: false } }, y: { grid: { color: chartGrid() }, title: { display: !!unit, text: unit } } },
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { padding: 8, displayColors: false } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0, font: { size: 10 }, color: '#94a3b8' } },
+        y: { grace: '12%', grid: { color: chartGrid() }, border: { display: false }, ticks: { maxTicksLimit: 4, font: { size: 10 }, color: '#94a3b8' } },
+      },
     },
   });
 }

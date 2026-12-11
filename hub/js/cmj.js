@@ -32,7 +32,8 @@ function renderCMJ() {
       ${chip('vs moyenne des 4 précédents', mean4 != null ? deltaHTML(cmjVal(last, 'h'), mean4, true) : '—', '', mean4 != null ? 'moyenne : ' + fmtN(mean4, 1) + ' cm' : '', '#7c3aed')}
       ${chip('Meilleure hauteur', fmtN(best, 1), 'cm', tests.length + ' test(s)', '#22c55e')}
     </div>` : ''}
-    ${tests.length >= 2 ? `<div class="cmj-grid">${CMJ_METRICS.map(m => `<div class="card"><div class="card-header"><h2 style="font-size:.95rem">${m.label} <span class="hint">(${m.unit})</span></h2></div><div class="chart-sm"><canvas id="cmj-c-${m.k}"></canvas></div></div>`).join('')}</div>`
+    ${tests.length >= 2 ? `<div class="cmj-grid">${CMJ_METRICS.map(m => { const vs = tests.map(t => cmjVal(t, m.k)).filter(v => v != null); const cur = vs[0], pv = vs[1];
+        return `<div class="mini"><div class="mini-top"><div><div class="mini-label">${m.label}</div><div class="mini-val">${cur != null ? fmtN(cur, m.d) : '—'}<span class="mini-unit">${m.unit}</span></div></div><div class="mini-delta">${pv != null ? deltaHTML(cur, pv, m.up !== false) : ''}</div></div><div class="chart-mini"><canvas id="cmj-c-${m.k}"></canvas></div></div>`; }).join('')}</div>`
       : (tests.length ? '<p class="hint">Les courbes d\'évolution apparaîtront à partir du deuxième test.</p>' : '')}
     ${tests.length ? `<div class="card"><div class="card-header"><h2>Historique des tests</h2></div><div class="table-wrap"><table>
       <thead><tr><th>Date</th>${CMJ_METRICS.map(m => `<th>${m.label}<br><span class="hint">${m.unit}</span></th>`).join('')}<th></th></tr></thead>

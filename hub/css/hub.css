@@ -57,5 +57,11 @@ body { background: var(--bg); }
 .section-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: .6rem 0 .5rem; grid-column: 1 / -1; }
 .test-card .actions { display: flex; gap: .45rem; }
 
-.cmj-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; }
-.cmj-grid .chart-sm { height: 240px; }
+.cmj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.mini { background: var(--card, #fff); border: 1px solid rgba(100,116,139,.18); border-radius: 12px; padding: .85rem 1rem .6rem; }
+.mini-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.mini-label { font-size: .72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.mini-val { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin-top: .15rem; }
+.mini-unit { font-size: .75rem; font-weight: 500; color: #94a3b8; margin-left: .3rem; }
+.mini-delta { font-size: .8rem; padding-top: .2rem; }
+.chart-mini { position: relative; height: 120px; margin-top: .4rem; }
