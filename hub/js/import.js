@@ -4,7 +4,7 @@ const impNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').to
 const impKey = (f, l) => impNorm(f + ' ' + l).split(' ').filter(Boolean).sort().join(' ');
 const CMJ_COLS = { // métrique -> en-tête Kinvent
   h: 'Hauteur de saut (Vitesse) (cm)', pf: 'Force maximale – relative (N/kg)', rpp: 'Puissance maximale – relative (W/kg)',
-  vmax: 'Vitesse maximale (m/s)', dec: 'Décélération – force maximale relative (N/kg)',
+  vmax: 'Vitesse maximale (m/s)',
   rfdDec: 'Décélération – RFD de décélération (N/s)', rfdMax: 'RFD Max (N/s)',
 };
 function impParseCSV(text) {
