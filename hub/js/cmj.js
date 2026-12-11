@@ -7,7 +7,7 @@ const CMJ_METRICS = [
   { k: 'pf', label: 'Force maximale relative', unit: 'N/kg', d: 1, color: '#e63e50', up: true },
   { k: 'rpp', label: 'Puissance maximale relative', unit: 'W/kg', d: 1, color: '#7c3aed', up: true },
   { k: 'vmax', label: 'Vitesse maximale', unit: 'm/s', d: 2, color: '#0ea5e9', up: true },
-  { k: 'rfdDec', label: 'RFD de décélération', unit: 'N/s', d: 0, color: '#14b8a6', up: true },
+  { k: 'dec', label: 'Décélération – force max relative', unit: 'N/kg', d: 1, color: '#f59e0b', up: true },
   { k: 'rfdMax', label: 'RFD max', unit: 'N/s', d: 0, color: '#22c55e', up: true },
 ];
 const cmjVal = (t, k) => (t.metrics || {})[k] ?? (k === 'bw' ? t.body_weight_kg : null) ?? null;
@@ -62,7 +62,7 @@ function openCmjModal(id) {
       <div class="section-title">Mesures</div>
       ${inp('h', 'Hauteur de saut – vitesse (cm) *', m.h, '.1')}${inp('pf', 'Force maximale relative (N/kg)', m.pf, '.1')}
       ${inp('rpp', 'Puissance maximale relative (W/kg)', m.rpp, '.1')}${inp('vmax', 'Vitesse maximale (m/s)', m.vmax, '.01')}
-      ${inp('rfdDec', 'RFD de décélération (N/s)', m.rfdDec, '1')}${inp('rfdMax', 'RFD max (N/s)', m.rfdMax, '1')}
+      ${inp('dec', 'Décélération – force max relative (N/kg)', m.dec, '.1')}${inp('rfdMax', 'RFD max (N/s)', m.rfdMax, '1')}
       <div class="form-group full"><label class="form-label">Notes</label><textarea id="cm-notes" rows="2" class="form-control" style="font-family:inherit" placeholder="Fatigue, sommeil, contexte…">${esc(t?.notes)}</textarea></div>
     </div>
     <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveCmj('${t ? t.id : ''}')">Enregistrer</button></div>`);
