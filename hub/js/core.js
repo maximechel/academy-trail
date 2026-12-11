@@ -191,7 +191,7 @@ function renderSide() {
   const list = H.athletes.filter(a => fullName(a).toLowerCase().includes(q));
   $('#athlete-list').innerHTML = list.length ? list.map(a => `
     <button class="side-item ${a.id === H.athleteId ? 'active' : ''}" onclick="go('#/a/${a.id}/${H.tab}')">
-      <span>${esc(fullName(a))}</span><small>${countTests(a.id)} test(s)</small></button>`).join('')
+      <span>${esc(fullName(a))}</span></button>`).join('')
     : `<p class="hint" style="padding:.4rem .5rem">${H.athletes.length ? 'Aucun résultat.' : 'Aucun athlète pour le moment.'}</p>`;
 }
 function renderAthleteHeader() {
