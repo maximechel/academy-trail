@@ -180,10 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try { await importLactateJSON(f); } catch (err) { toast(err.message || 'Fichier invalide.', true); }
   });
 });
-function applyLogo() {
-  const img = $('#logo-img'), icon = $('#logo-icon');
-  if (logo) { img.src = logo; img.style.display = 'block'; icon.style.display = 'none'; } else { img.style.display = 'none'; icon.style.display = 'block'; }
-}
+function applyLogo() { applyBranding(); }
 
 // ── Import d'une sauvegarde Lactate Pro (.json : { clients: [...] }) ──
 async function importLactateJSON(file) {

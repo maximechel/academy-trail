@@ -140,6 +140,7 @@ async function loadAll() {
   H.lactate = l.data.map(rowToLac);
   H.force = f.data; H.cmj = c.data; H.vc = v.data;
   setSync('ok');
+  loadSettings();
 }
 
 // ── Routage ─────────────────────────────────────────
@@ -147,7 +148,11 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 function route() {
   const [, k, id, tab] = location.hash.split('/');
   destroyAllCharts(); $('#side').classList.remove('open');
-  if (k === 'a' && id && H.athletes.some(a => a.id === id)) {
+  $('#settings-page').style.display = 'none';
+  if (k === 'settings') {
+    H.athleteId = null; $('#athlete-page').style.display = 'none'; $('#welcome').style.display = 'none';
+    $('#settings-page').style.display = 'block'; renderSettings();
+  } else if (k === 'a' && id && H.athletes.some(a => a.id === id)) {
     H.athleteId = id; H.tab = TABS.includes(tab) ? tab : 'lactate';
     $('#welcome').style.display = 'none'; $('#athlete-page').style.display = 'block';
     renderAthleteHeader(); renderTab();

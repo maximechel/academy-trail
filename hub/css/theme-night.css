@@ -14,6 +14,7 @@ body { background: var(--bg); color: var(--text); }
 .topbar-accent { background: #E63E50; height: 2px; }
 .app-name { font-weight: 500; letter-spacing: -.02em; }
 .app-sub { color: var(--muted); }
+.logo-wrap img { max-width: 100%; max-height: 100%; }
 .logo-wrap { background: #fff; border: 0; border-radius: 10px; width: 38px; height: 38px; }
 .logo-wrap .brand-mark { width: 22px; height: 26px; --arc: #1E2D6E; }
 .topbar .btn-secondary { background: rgba(255,255,255,.07); border: 1px solid var(--line); color: rgba(255,255,255,.85); border-radius: 999px; }
@@ -122,6 +123,7 @@ tbody tr:hover td { background: rgba(255,255,255,.04); }
 
 /* Connexion */
 .login { background: #0D1537; position: relative; overflow: hidden; }
+.login::after { content: ''; position: absolute; right: -140px; bottom: -160px; width: 620px; height: 720px; opacity: .14; background: var(--wm, none) no-repeat center / contain; pointer-events: none; }
 .login::before { content: ''; position: absolute; right: -140px; bottom: -160px; width: 620px; height: 720px; opacity: .14; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115'><path fill-rule='evenodd' fill='%23E63E50' d='M8 34H34Q60 34 60 57Q60 74 43 78L55 97Q47 98 44 105L27 79H21V111H8ZM24 47H34Q47 47 47 57Q47 66 36 67Z'/><path d='M6 19A52 52 0 1 1 66 108' fill='none' stroke='white' stroke-width='8'/><circle cx='54' cy='104' r='7' fill='white'/></svg>") no-repeat center / contain; }
 .login-card { background: rgba(255,255,255,.07); border: 1px solid var(--border); border-radius: 24px; position: relative; color: #fff; padding: 2.2rem; }
 .login-card h1 { color: #fff; font-weight: 500; letter-spacing: -.03em; font-size: 1.7rem; }
