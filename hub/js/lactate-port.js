@@ -485,7 +485,7 @@ function drawCharts(test) {
             `R² = ${fcR2.toFixed(3)}${fcR2>=0.99?' — excellente linéarité':fcR2>=0.97?' — très bonne linéarité':fcR2>=0.90?' — bonne linéarité':' — linéarité modérée'}`
           ],
           font:{ size:11, weight:'600' },
-          color:['#ffffff','rgba(255,255,255,.6)'],
+          color: H.theme === 'night' ? ['#ffffff','rgba(255,255,255,.6)'] : ['#1e3a5f','#64748b'],
           align:'start',
           padding:{ bottom:8 }
         }
@@ -514,7 +514,7 @@ function offscreenChartPNG(datasets, options, pxW, pxH) {
     ch.destroy();
     return url;
   } finally {
-    setChartTheme(CHART_DARK);
+    setChartTheme(currentChartTheme());
     document.body.removeChild(tmp);
   }
 }

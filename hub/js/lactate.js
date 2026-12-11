@@ -90,7 +90,7 @@ function renderTests() {
           { label: `LT1 (${unite(mod)})`, data: serie.map(t => t.resultats.lt1.valeur), borderColor: '#22c55e', backgroundColor: '#22c55e22', tension: .25, borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: '#fff', pointBorderWidth: 2 },
           { label: `LT2 (${unite(mod)})`, data: serie.map(t => t.resultats.lt2.valeur), borderColor: '#ef4444', backgroundColor: '#ef444422', tension: .25, borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: '#fff', pointBorderWidth: 2 },
         ] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(255,255,255,.08)' } } } },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { grid: { color: chartGrid() } } } },
       });
       return;
     }

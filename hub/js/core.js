@@ -6,7 +6,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const VC_APP_URL = 'https://maximechel.github.io/vc-ascensionnelle/';
 const TABS = ['lactate', 'vc', 'force', 'cmj'];
 
-const H = { sb: null, user: null, athletes: [], lactate: [], force: [], cmj: [], vc: [], athleteId: null, tab: 'lactate', charts: {} };
+const H = { theme: 'studio', sb: null, user: null, athletes: [], lactate: [], force: [], cmj: [], vc: [], athleteId: null, tab: 'lactate', charts: {} };
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -85,7 +85,7 @@ function trendChart(canvasId, pts, label, unit, color = '#2563eb', baseline = tr
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: ds.length > 1, position: 'bottom', labels: { boxWidth: 14, font: { size: 11 } } } },
-      scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(255,255,255,.08)' }, title: { display: !!unit, text: unit } } },
+      scales: { x: { grid: { display: false } }, y: { grid: { color: chartGrid() }, title: { display: !!unit, text: unit } } },
     },
   });
 }
@@ -100,11 +100,22 @@ function deltaHTML(cur, ref, goodWhenUp = true, suffix = '%') {
 // ── Authentification ────────────────────────────────
 // Thème graphiques : sombre à l'écran, clair pour les PDF (voir offscreenChartPNG)
 const CHART_DARK = { color: 'rgba(255,255,255,.65)', borderColor: 'rgba(255,255,255,.08)' };
-const CHART_LIGHT = { color: '#666666', borderColor: 'rgba(0,0,0,.1)' };
+const CHART_LIGHT = { color: '#666666', borderColor: 'rgba(0,0,0,.1)' };          // PDF
+const CHART_STUDIO = { color: '#48527F', borderColor: 'rgba(30,45,110,.08)' };       // écran, thème clair
 function setChartTheme(t) { Chart.defaults.color = t.color; Chart.defaults.borderColor = t.borderColor; }
+const currentChartTheme = () => (H.theme === 'night' ? CHART_DARK : CHART_STUDIO);
+const chartGrid = () => (H.theme === 'night' ? 'rgba(255,255,255,.08)' : 'rgba(30,45,110,.08)');
+// Thème : « studio » (clair, par défaut) ou « night » (marine)
+function applyTheme(name) {
+  H.theme = name === 'night' ? 'night' : 'studio';
+  try { localStorage.setItem('academy_theme', H.theme); } catch {}
+  const n = document.getElementById('theme-night'), s = document.getElementById('theme-studio');
+  if (n) n.disabled = H.theme !== 'night'; if (s) s.disabled = H.theme === 'night';
+  if (window.Chart) setChartTheme(currentChartTheme());
+}
 
 async function boot() {
-  setChartTheme(CHART_DARK);
+  applyTheme(localStorage.getItem('academy_theme') || 'studio');
   H.sb = window.supabase.createClient(SB_URL, SB_KEY);
   $('#login-form').addEventListener('submit', async e => {
     e.preventDefault(); $('#login-error').textContent = '';

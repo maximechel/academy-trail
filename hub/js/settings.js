@@ -38,7 +38,9 @@ function applyBranding() {
   const lm = document.querySelector('.login-card .brand-mark'), lw = $('#login-icon');
   if (lm && lw) { lw.src = icon || ''; lw.style.display = icon ? 'block' : 'none'; lm.style.display = icon ? 'none' : 'block'; }
   const login = $('#login');
-  if (login) login.style.setProperty('--wm', icon ? `url("${icon}")` : 'none');
+  const wm = icon ? `url("${icon}")` : 'none';
+  if (login) login.style.setProperty('--wm', wm);
+  document.documentElement.style.setProperty('--wm', wm);
   logo = localStorage.getItem(LOGO_KEY) || null;   // logo des PDF
 }
 
@@ -84,6 +86,12 @@ function renderSettings() {
     <div class="page-header"><h1>Identité visuelle</h1><div class="page-actions"><button class="btn btn-secondary" onclick="history.back()">← Retour</button></div></div>
     ${card('icon', 'Icône', "L'icône R : barre du haut, écran de connexion et grand filigrane en fond. Un PNG carré ou à fond transparent donne le meilleur rendu.", icon, '#ffffff')}
     ${card('logo', 'Logo principal', "Le logo complet : en-tête des comptes rendus PDF (lactate et vitesse ascensionnelle). Il est affiché ici sur fond blanc, comme dans les PDF.", full, '#ffffff')}
+    <div class="card"><div class="card-header"><h2>Thème</h2></div>
+      <p class="hint">Change l'apparence de l'appli. Les comptes rendus PDF ne changent pas.</p>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn ${H.theme === 'studio' ? 'btn-primary' : 'btn-secondary'}" onclick="setTheme('studio')">Studio clair</button>
+        <button class="btn ${H.theme === 'night' ? 'btn-primary' : 'btn-secondary'}" onclick="setTheme('night')">Nuit marine</button>
+      </div></div>
     <p class="hint">Les images sont enregistrées dans ton compte : tu les retrouves sur tous tes appareils.</p>`;
 }
 async function pickBrand(key, input) {
@@ -97,3 +105,5 @@ async function removeBrand(key) {
   try { await saveBrand(key, null); renderSettings(); toast('Image retirée'); } catch { /* message déjà affiché */ }
 }
 document.addEventListener('DOMContentLoaded', applyBranding);
+
+function setTheme(n) { applyTheme(n); renderSettings(); }
