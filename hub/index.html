@@ -9,11 +9,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>[hidden]{display:none !important}</style>
-<link rel="stylesheet" href="css/lactate-base.css?v=8">
-<link rel="stylesheet" href="css/hub.css?v=8">
-<link rel="stylesheet" href="css/vc.css?v=8">
-<link rel="stylesheet" id="theme-night" href="css/theme-night.css?v=8" disabled>
-<link rel="stylesheet" id="theme-studio" href="css/theme-studio.css?v=8">
+<link rel="stylesheet" href="css/lactate-base.css?v=9">
+<link rel="stylesheet" href="css/hub.css?v=9">
+<link rel="stylesheet" href="css/vc.css?v=9">
+<link rel="stylesheet" id="theme-night" href="css/theme-night.css?v=9" disabled>
+<link rel="stylesheet" id="theme-studio" href="css/theme-studio.css?v=9">
 <script>try{var n=localStorage.getItem('academy_theme')==='night';document.getElementById('theme-night').disabled=!n;document.getElementById('theme-studio').disabled=n;}catch(e){}</script>
 </head>
 <body>
@@ -52,11 +52,13 @@
       <span id="save-status" style="font-size:.75rem;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:.35rem;margin-right:.4rem"></span>
       <button class="btn btn-secondary btn-sm" onclick="go('#/settings')" title="Icône et logo principal">🎨 Identité</button>
       <button id="btn-logo2" class="btn btn-secondary btn-sm" onclick="document.getElementById('logo2-file').click()" title="Logo pied de page (signature)">🖼 Logo signature</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-kinvent').click()" title="Importer un export Kinvent (CMJ, .csv)">⬆ Import Kinvent</button>
       <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-lactate').click()" title="Importer une sauvegarde Lactate Pro (.json)">⬆ Import Lactate</button>
       <button class="btn btn-secondary btn-sm" onclick="exportAll()" title="Exporter toutes les données">⬇ Export</button>
       <button class="btn btn-secondary btn-sm" onclick="logout()">Déconnexion</button>
     </div>
   </nav>
+  <input type="file" id="import-kinvent" accept=".csv,text/csv" style="display:none" onchange="impPick(this)">
   <input type="file" id="logo-file" accept="image/*" style="display:none">
   <input type="file" id="logo2-file" accept="image/*" style="display:none">
   <input type="file" id="import-lactate" accept=".json" style="display:none">
@@ -259,14 +261,15 @@
   <div style="color:var(--muted);font-size:.88rem">Génération du PDF en cours…</div>
 </div>
 
-<script src="js/core.js?v=8"></script>
-<script src="js/lactate.js?v=8"></script>
-<script src="js/lactate-port.js?v=8"></script>
-<script src="js/force.js?v=8"></script>
-<script src="js/cmj.js?v=8"></script>
-<script src="js/vc.js?v=8"></script>
-<script src="js/settings.js?v=8"></script>
-<script type="module" src="js/vc/vc-app.js?v=8"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/lactate.js?v=9"></script>
+<script src="js/lactate-port.js?v=9"></script>
+<script src="js/force.js?v=9"></script>
+<script src="js/cmj.js?v=9"></script>
+<script src="js/import.js?v=9"></script>
+<script src="js/vc.js?v=9"></script>
+<script src="js/settings.js?v=9"></script>
+<script type="module" src="js/vc/vc-app.js?v=9"></script>
 <script>boot();</script>
 </body>
 </html>

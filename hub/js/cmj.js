@@ -8,6 +8,9 @@ const CMJ_METRICS = [
   { k: 'rpp', label: 'Puissance relative', unit: 'W/kg' },
   { k: 'rsi', label: 'RSI modifié', unit: 'm/s' },
   { k: 'v', label: 'Vitesse de décollage', unit: 'm/s' },
+  { k: 'pf', label: 'Force max relative', unit: 'N/kg' },
+  { k: 'ct', label: 'Temps de contraction', unit: 'ms' },
+  { k: 'asym', label: 'Asymétrie puissance G/D', unit: '%' },
 ];
 let cmjMetric = 'h';
 const cmjVal = (t, k) => (t.metrics || {})[k] ?? null;
