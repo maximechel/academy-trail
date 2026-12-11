@@ -55,7 +55,7 @@ function baseChartOpts({ x, y } = {}) {
     plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1E2D6E', padding: 10, cornerRadius: 8, displayColors: false } },
     scales: {
       x: { grid: { display: false }, border: { display: false }, ticks: { color: '#8990AC' }, title: x ? { display: true, text: x, color: '#8990AC' } : undefined },
-      y: { grid: { color: '#EEF0F6' }, border: { display: false }, ticks: { color: '#8990AC' }, title: y ? { display: true, text: y, color: '#8990AC' } : undefined },
+      y: { grid: { color: 'rgba(137,144,172,.22)' }, border: { display: false }, ticks: { color: '#8990AC' }, title: y ? { display: true, text: y, color: '#8990AC' } : undefined },
     },
   };
 }

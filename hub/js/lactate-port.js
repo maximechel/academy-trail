@@ -367,7 +367,7 @@ function drawCharts(test) {
     {
       label: '_lacpts',
       data: lacPts,
-      borderColor: '#1e293b', backgroundColor: '#fff',
+      borderColor: '#E63E50', backgroundColor: '#fff',
       borderWidth: 2, pointRadius: 5, showLine: false, fill: false,
     },
   ];
@@ -504,6 +504,7 @@ function offscreenChartPNG(datasets, options, pxW, pxH) {
   tmp.width = pxW; tmp.height = pxH;
   tmp.style.cssText = 'position:absolute;left:-9999px;top:-9999px;visibility:hidden';
   document.body.appendChild(tmp);
+  setChartTheme(CHART_LIGHT);   // PDF : texte sombre sur fond blanc
   try {
     const ch = new Chart(tmp.getContext('2d'), {
       type:'line', data:{ datasets },
@@ -513,6 +514,7 @@ function offscreenChartPNG(datasets, options, pxW, pxH) {
     ch.destroy();
     return url;
   } finally {
+    setChartTheme(CHART_DARK);
     document.body.removeChild(tmp);
   }
 }

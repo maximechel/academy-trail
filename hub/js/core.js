@@ -85,7 +85,7 @@ function trendChart(canvasId, pts, label, unit, color = '#2563eb', baseline = tr
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: ds.length > 1, position: 'bottom', labels: { boxWidth: 14, font: { size: 11 } } } },
-      scales: { x: { grid: { display: false } }, y: { grid: { color: '#eef2f7' }, title: { display: !!unit, text: unit } } },
+      scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(255,255,255,.08)' }, title: { display: !!unit, text: unit } } },
     },
   });
 }
@@ -98,7 +98,13 @@ function deltaHTML(cur, ref, goodWhenUp = true, suffix = '%') {
 }
 
 // ── Authentification ────────────────────────────────
+// Thème graphiques : sombre à l'écran, clair pour les PDF (voir offscreenChartPNG)
+const CHART_DARK = { color: 'rgba(255,255,255,.65)', borderColor: 'rgba(255,255,255,.08)' };
+const CHART_LIGHT = { color: '#666666', borderColor: 'rgba(0,0,0,.1)' };
+function setChartTheme(t) { Chart.defaults.color = t.color; Chart.defaults.borderColor = t.borderColor; }
+
 async function boot() {
+  setChartTheme(CHART_DARK);
   H.sb = window.supabase.createClient(SB_URL, SB_KEY);
   $('#login-form').addEventListener('submit', async e => {
     e.preventDefault(); $('#login-error').textContent = '';
