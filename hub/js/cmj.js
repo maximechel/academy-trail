@@ -35,10 +35,11 @@ function renderCMJ() {
     ${tests.length >= 2 ? `<div class="cmj-grid">${CMJ_METRICS.map(m => { const vs = tests.map(t => cmjVal(t, m.k)).filter(v => v != null); const cur = vs[0], pv = vs[1];
         return `<div class="mini"><div class="mini-top"><div><div class="mini-label">${m.label}</div><div class="mini-val">${cur != null ? fmtN(cur, m.d) : '—'}<span class="mini-unit">${m.unit}</span></div></div><div class="mini-delta">${pv != null ? deltaHTML(cur, pv, m.up !== false) : ''}</div></div><div class="chart-mini"><canvas id="cmj-c-${m.k}"></canvas></div></div>`; }).join('')}</div>`
       : (tests.length ? '<p class="hint">Les courbes d\'évolution apparaîtront à partir du deuxième test.</p>' : '')}
-    ${tests.length ? `<div class="card"><div class="card-header"><h2>Historique des tests</h2></div><div class="table-wrap"><table>
-      <thead><tr><th>Date</th>${CMJ_METRICS.map(m => `<th>${m.label}<br><span class="hint">${m.unit}</span></th>`).join('')}<th></th></tr></thead>
-      <tbody>${tests.map(t => `<tr><td>${fmtDate(t.test_date)}</td>${CMJ_METRICS.map(m => `<td>${m.k === 'h' ? '<strong>' + fmtN(cmjVal(t, m.k), m.d) + '</strong>' : fmtN(cmjVal(t, m.k), m.d)}</td>`).join('')}
-        <td style="white-space:nowrap"><button class="btn-icon" onclick="openCmjModal('${t.id}')" title="Modifier">✏️</button><button class="btn-icon" onclick="deleteCmj('${t.id}')" title="Supprimer">🗑</button></td></tr>`).join('')}</tbody></table></div></div>`
+    ${tests.length ? `<div class="hist-card"><div class="hist-head"><h2>Historique des tests</h2><span class="hist-count">${tests.length} test${tests.length > 1 ? 's' : ''}</span></div><div class="hist-scroll"><table class="hist">
+      <thead><tr><th class="hist-date">Date</th>${CMJ_METRICS.map(m => `<th>${m.label}<span>${m.unit}</span></th>`).join('')}<th></th></tr></thead>
+      <tbody>${tests.map((t, i) => `<tr><td class="hist-date"><span class="date-pill">${fmtDate(t.test_date)}</span></td>${CMJ_METRICS.map(m => { const v = cmjVal(t, m.k), p = tests[i + 1] ? cmjVal(tests[i + 1], m.k) : null;
+          return `<td><div class="hv ${m.k === 'h' ? 'hv-main' : ''}">${v != null ? fmtN(v, m.d) : '—'}</div><div class="hd">${v != null && p != null ? deltaHTML(v, p, m.up !== false) : ''}</div></td>`; }).join('')}
+        <td class="hist-act"><button class="btn-icon" onclick="openCmjModal('${t.id}')" title="Modifier">✏️</button><button class="btn-icon" onclick="deleteCmj('${t.id}')" title="Supprimer">🗑</button></td></tr>`).join('')}</tbody></table></div></div>`
     : `<div class="empty"><div class="ei">🦘</div><h3>Aucun test CMJ</h3><p>Ajoute un test chaque semaine pour suivre la progression de l'athlète.</p></div>`}`;
   if (tests.length >= 2) drawCmjTrend();
 }

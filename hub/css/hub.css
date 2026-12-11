@@ -65,3 +65,25 @@ body { background: var(--bg); }
 .mini-unit { font-size: .75rem; font-weight: 500; color: #94a3b8; margin-left: .3rem; }
 .mini-delta { font-size: .8rem; padding-top: .2rem; }
 .chart-mini { position: relative; height: 120px; margin-top: .4rem; }
+
+/* Historique moderne */
+.hist-card { background: var(--card, #fff); border: 1px solid rgba(100,116,139,.18); border-radius: 14px; overflow: hidden; margin-bottom: 1rem; }
+.hist-head { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1.1rem; }
+.hist-head h2 { font-size: .95rem; margin: 0; }
+.hist-count { font-size: .72rem; font-weight: 600; color: #94a3b8; background: rgba(100,116,139,.12); padding: .15rem .6rem; border-radius: 999px; }
+.hist-scroll { overflow-x: auto; }
+table.hist { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .85rem; }
+table.hist th { text-align: right; font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #94a3b8; padding: .5rem .9rem; white-space: nowrap; background: transparent; border: 0; border-top: 1px solid rgba(100,116,139,.14); border-bottom: 1px solid rgba(100,116,139,.14); }
+table.hist th span { display: block; font-weight: 500; text-transform: none; letter-spacing: 0; opacity: .8; }
+table.hist td { text-align: right; padding: .6rem .9rem; border: 0; border-bottom: 1px solid rgba(100,116,139,.09); white-space: nowrap; }
+table.hist th.hist-date, table.hist td.hist-date { text-align: left; position: sticky; left: 0; background: var(--card, #fff); z-index: 1; }
+table.hist tbody tr:last-child td { border-bottom: 0; }
+table.hist tbody tr:hover td { background: rgba(100,116,139,.05); }
+.date-pill { display: inline-block; font-weight: 600; font-size: .78rem; padding: .22rem .65rem; border-radius: 999px; background: rgba(37,99,235,.1); color: var(--blue, #2563eb); }
+.hv { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hv-main { font-size: .98rem; font-weight: 700; }
+.hd { font-size: .68rem; min-height: .9rem; margin-top: .05rem; }
+.hd .delta-up, .hd .delta-down, .hd .delta-flat { font-weight: 600; }
+.hist-act { width: 1%; opacity: 0; transition: opacity .15s; }
+table.hist tr:hover .hist-act { opacity: 1; }
+@media (hover: none) { .hist-act { opacity: 1; } }
