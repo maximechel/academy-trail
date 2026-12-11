@@ -2,23 +2,20 @@
 //  ONGLET CMJ — suivi longitudinal (test hebdomadaire)
 // ════════════════════════════════════════════════════
 const CMJ_METRICS = [
-  { k: 'h', label: 'Hauteur de saut', unit: 'cm', req: true },
-  { k: 'flight', label: 'Temps de vol', unit: 'ms' },
-  { k: 'pp', label: 'Puissance pic', unit: 'W' },
-  { k: 'rpp', label: 'Puissance relative', unit: 'W/kg' },
-  { k: 'rsi', label: 'RSI modifié', unit: 'm/s' },
-  { k: 'v', label: 'Vitesse de décollage', unit: 'm/s' },
-  { k: 'pf', label: 'Force max relative', unit: 'N/kg' },
-  { k: 'ct', label: 'Temps de contraction', unit: 'ms' },
-  { k: 'asym', label: 'Asymétrie puissance G/D', unit: '%' },
+  { k: 'h', label: 'Hauteur de saut (vitesse)', unit: 'cm', d: 1, color: '#2563eb', up: true },
+  { k: 'bw', label: 'Poids du corps', unit: 'kg', d: 1, color: '#64748b', up: null },
+  { k: 'pf', label: 'Force maximale relative', unit: 'N/kg', d: 1, color: '#e63e50', up: true },
+  { k: 'rpp', label: 'Puissance maximale relative', unit: 'W/kg', d: 1, color: '#7c3aed', up: true },
+  { k: 'vmax', label: 'Vitesse maximale', unit: 'm/s', d: 2, color: '#0ea5e9', up: true },
+  { k: 'dec', label: 'Décélération – force max relative', unit: 'N/kg', d: 1, color: '#f59e0b', up: true },
+  { k: 'rfdDec', label: 'RFD de décélération', unit: 'N/s', d: 0, color: '#14b8a6', up: true },
+  { k: 'rfdMax', label: 'RFD max', unit: 'N/s', d: 0, color: '#22c55e', up: true },
 ];
-let cmjMetric = 'h';
-const cmjVal = (t, k) => (t.metrics || {})[k] ?? null;
+const cmjVal = (t, k) => (t.metrics || {})[k] ?? (k === 'bw' ? t.body_weight_kg : null) ?? null;
 
 function renderCMJ() {
   const a = curAthlete(); if (!a) return;
   const tests = H.cmj.filter(t => t.athlete_id === a.id).sort((x, y) => y.test_date.localeCompare(x.test_date));
-  const def = CMJ_METRICS.find(m => m.k === cmjMetric) || CMJ_METRICS[0];
   const last = tests[0], prev = tests[1];
   const prev4 = tests.slice(1, 5).map(t => cmjVal(t, 'h')).filter(v => v != null);
   const mean4 = prev4.length ? prev4.reduce((s, v) => s + v, 0) / prev4.length : null;
@@ -36,27 +33,22 @@ function renderCMJ() {
       ${chip('vs moyenne des 4 précédents', mean4 != null ? deltaHTML(cmjVal(last, 'h'), mean4, true) : '—', '', mean4 != null ? 'moyenne : ' + fmtN(mean4, 1) + ' cm' : '', '#7c3aed')}
       ${chip('Meilleure hauteur', fmtN(best, 1), 'cm', tests.length + ' test(s)', '#22c55e')}
     </div>` : ''}
-    ${tests.length >= 2 ? `<div class="card"><div class="card-header"><h2>Évolution</h2>
-        <select class="form-control" style="width:auto;padding:.25rem .5rem" onchange="cmjMetric=this.value;drawCmjTrend()">
-          ${CMJ_METRICS.map(m => `<option value="${m.k}" ${m.k === cmjMetric ? 'selected' : ''}>${m.label}</option>`).join('')}</select></div>
-      <div class="chart-sm"><canvas id="cmj-trend"></canvas></div></div>`
-      : (tests.length ? '<p class="hint">La courbe d\'évolution apparaîtra à partir du deuxième test.</p>' : '')}
+    ${tests.length >= 2 ? `<div class="cmj-grid">${CMJ_METRICS.map(m => `<div class="card"><div class="card-header"><h2 style="font-size:.95rem">${m.label} <span class="hint">(${m.unit})</span></h2></div><div class="chart-sm"><canvas id="cmj-c-${m.k}"></canvas></div></div>`).join('')}</div>`
+      : (tests.length ? '<p class="hint">Les courbes d\'évolution apparaîtront à partir du deuxième test.</p>' : '')}
     ${tests.length ? `<div class="card"><div class="card-header"><h2>Historique des tests</h2></div><div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Charge</th><th>Hauteur (cm)</th><th>Δ</th><th>Temps de vol (ms)</th><th>Puissance (W)</th><th>W/kg</th><th>RSI mod.</th><th></th></tr></thead>
-      <tbody>${tests.map((t, i) => `<tr>
-        <td>${fmtDate(t.test_date)}</td><td>${t.load_kg ? fmtN(t.load_kg, 1) + ' kg' : 'poids de corps'}</td>
-        <td><strong>${fmtN(cmjVal(t, 'h'), 1)}</strong></td><td>${tests[i + 1] ? deltaHTML(cmjVal(t, 'h'), cmjVal(tests[i + 1], 'h'), true) : '—'}</td>
-        <td>${fmtN(cmjVal(t, 'flight'), 0)}</td><td>${fmtN(cmjVal(t, 'pp'), 0)}</td><td>${fmtN(cmjVal(t, 'rpp'), 1)}</td><td>${fmtN(cmjVal(t, 'rsi'), 2)}</td>
+      <thead><tr><th>Date</th>${CMJ_METRICS.map(m => `<th>${m.label}<br><span class="hint">${m.unit}</span></th>`).join('')}<th></th></tr></thead>
+      <tbody>${tests.map(t => `<tr><td>${fmtDate(t.test_date)}</td>${CMJ_METRICS.map(m => `<td>${m.k === 'h' ? '<strong>' + fmtN(cmjVal(t, m.k), m.d) + '</strong>' : fmtN(cmjVal(t, m.k), m.d)}</td>`).join('')}
         <td style="white-space:nowrap"><button class="btn-icon" onclick="openCmjModal('${t.id}')" title="Modifier">✏️</button><button class="btn-icon" onclick="deleteCmj('${t.id}')" title="Supprimer">🗑</button></td></tr>`).join('')}</tbody></table></div></div>`
     : `<div class="empty"><div class="ei">🦘</div><h3>Aucun test CMJ</h3><p>Ajoute un test chaque semaine pour suivre la progression de l'athlète.</p></div>`}`;
   if (tests.length >= 2) drawCmjTrend();
 }
 function drawCmjTrend() {
   const a = curAthlete(); if (!a) return;
-  const def = CMJ_METRICS.find(m => m.k === cmjMetric) || CMJ_METRICS[0];
   const tests = H.cmj.filter(t => t.athlete_id === a.id).sort((x, y) => x.test_date.localeCompare(y.test_date));
-  const pts = tests.map(t => ({ d: t.test_date, v: cmjVal(t, def.k) })).filter(p => p.v != null);
-  trendChart('cmj-trend', pts, def.label, def.unit, '#0ea5e9', true);
+  CMJ_METRICS.forEach(m => {
+    const pts = tests.map(t => ({ d: t.test_date, v: cmjVal(t, m.k) })).filter(p => p.v != null);
+    trendChart('cmj-c-' + m.k, pts, m.label, m.unit, m.color, true);
+  });
 }
 
 function openCmjModal(id) {
@@ -67,13 +59,12 @@ function openCmjModal(id) {
     <p class="hint">Saisis la valeur retenue pour le test (meilleur essai ou moyenne des essais, toujours la même règle d'un test à l'autre).</p>
     <div class="form-grid">
       <div class="form-group"><label class="form-label">Date du test</label><input type="date" id="cm-date" class="form-control" value="${t?.test_date || new Date().toISOString().slice(0, 10)}"></div>
-      ${inp('bw', 'Poids de corps (kg)', t?.body_weight_kg ?? a.weight_kg, '.1')}
-      ${inp('load', 'Charge additionnelle (kg, 0 = poids de corps)', t?.load_kg ?? 0, '.5')}
-      <div></div>
+      ${inp('bw', 'Poids du corps (kg)', t?.body_weight_kg ?? a.weight_kg, '.1')}
       <div class="section-title">Mesures</div>
-      ${inp('h', 'Hauteur de saut (cm) *', m.h, '.1')}${inp('flight', 'Temps de vol (ms)', m.flight, '1')}
-      ${inp('pp', 'Puissance pic (W)', m.pp, '1')}${inp('rpp', 'Puissance relative (W/kg)', m.rpp, '.1')}
-      ${inp('rsi', 'RSI modifié (m/s)', m.rsi, '.01')}${inp('v', 'Vitesse de décollage (m/s)', m.v, '.01')}
+      ${inp('h', 'Hauteur de saut – vitesse (cm) *', m.h, '.1')}${inp('pf', 'Force maximale relative (N/kg)', m.pf, '.1')}
+      ${inp('rpp', 'Puissance maximale relative (W/kg)', m.rpp, '.1')}${inp('vmax', 'Vitesse maximale (m/s)', m.vmax, '.01')}
+      ${inp('dec', 'Décélération – force max relative (N/kg)', m.dec, '.1')}${inp('rfdDec', 'RFD de décélération (N/s)', m.rfdDec, '1')}
+      ${inp('rfdMax', 'RFD max (N/s)', m.rfdMax, '1')}
       <div class="form-group full"><label class="form-label">Notes</label><textarea id="cm-notes" rows="2" class="form-control" style="font-family:inherit" placeholder="Fatigue, sommeil, contexte…">${esc(t?.notes)}</textarea></div>
     </div>
     <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveCmj('${t ? t.id : ''}')">Enregistrer</button></div>`);
@@ -84,7 +75,7 @@ async function saveCmj(id) {
   if (!(g('h') > 0)) return toast('La hauteur de saut est requise.', true);
   const date = $('#cm-date').value; if (!date) return toast('La date est requise.', true);
   const metrics = {}; CMJ_METRICS.forEach(m => { const v = g(m.k); if (v != null) metrics[m.k] = v; });
-  const row = { athlete_id: a.id, test_date: date, body_weight_kg: g('bw'), load_kg: g('load') || 0, metrics, notes: $('#cm-notes').value.trim() || null };
+  const row = { athlete_id: a.id, test_date: date, body_weight_kg: g('bw'), load_kg: 0, metrics, notes: $('#cm-notes').value.trim() || null };
   try {
     if (id) { const r = await run('Test CMJ', () => H.sb.from('cmj_tests').update(row).eq('id', id).select().single()); H.cmj[H.cmj.findIndex(x => x.id === id)] = r.data; }
     else { const r = await run('Test CMJ', () => H.sb.from('cmj_tests').insert(row).select().single()); H.cmj.push(r.data); }

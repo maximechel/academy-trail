@@ -2,10 +2,10 @@
 const IMP = { rows: [], file: '' };
 const impNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const impKey = (f, l) => impNorm(f + ' ' + l).split(' ').filter(Boolean).sort().join(' ');
-const CMJ_COLS = { // métrique -> en-tête Kinvent (normalisé)
-  h: 'Hauteur de saut (Vitesse) (cm)', flight: 'Vol - Durée (ms)', pp: 'Puissance maximale – absolue (W)',
-  rpp: 'Puissance maximale – relative (W/kg)', rsi: 'mRSI (JH by velocity/CT) (m/s)', v: 'Vol - Vitesse au décollage (m/s)',
-  pf: 'Force maximale – relative (N/kg)', ct: 'Temps de contraction (ms)', ppL: 'Puissance maximale – absolue Gauche (W)', ppR: 'Puissance maximale – absolue Droite (W)',
+const CMJ_COLS = { // métrique -> en-tête Kinvent
+  h: 'Hauteur de saut (Vitesse) (cm)', pf: 'Force maximale – relative (N/kg)', rpp: 'Puissance maximale – relative (W/kg)',
+  vmax: 'Vitesse maximale (m/s)', dec: 'Décélération – force maximale relative (N/kg)',
+  rfdDec: 'Décélération – RFD de décélération (N/s)', rfdMax: 'RFD Max (N/s)',
 };
 function impParseCSV(text) {
   text = text.replace(/^﻿/, '');
@@ -39,10 +39,9 @@ function impAnalyse(text, fname) {
     const date = impDate(r[iD]); const first = (r[iF] || '').trim(), last = (r[iL] || '').trim();
     if (!date || !(first || last)) continue;
     const m = {}; for (const k in mc) { const v = mc[k] >= 0 ? impNum(r[mc[k]]) : null; if (v != null) m[k] = Math.round(v * 1000) / 1000; }
-    if (m.ppL != null && m.ppR != null) { m.asym = Math.round(Math.abs(m.ppL - m.ppR) / Math.max(m.ppL, m.ppR) * 1000) / 10; }
-    delete m.ppL; delete m.ppR;
     if (m.h == null) continue;
     const bwN = iBW >= 0 ? impNum(r[iBW]) : null;
+    if (bwN) m.bw = Math.round(bwN / 9.80665 * 10) / 10;
     const k = impKey(first, last) + '|' + date; const prev = byKey.get(k);
     if (prev && prev.metrics.h >= m.h) continue;
     byKey.set(k, { first, last, birth: impDate(r[iB]), date, metrics: m, bw: bwN ? Math.round(bwN / 9.80665 * 10) / 10 : null });
@@ -64,11 +63,11 @@ function renderImport() {
   const nNew = R.filter(r => !r.athleteId).length, nDup = R.filter(r => r.dup).length;
   openModal(`<h2>Import Kinvent — CMJ</h2>
     <p class="hint" style="margin:0 0 .6rem">${esc(IMP.file)} · ${R.length} tests · ${nNew ? nNew + ' ligne(s) sans athlète connu · ' : ''}${nDup ? nDup + ' déjà présent(s) (ignorés) · ' : ''}une ligne par athlète et par date.</p>
-    <div class="table-wrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th></th><th>Kinvent</th><th>Athlète</th><th>Date</th><th>Haut. (cm)</th><th>W/kg</th></tr></thead><tbody>
+    <div class="table-wrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th></th><th>Kinvent</th><th>Athlète</th><th>Date</th><th>Haut. (cm)</th><th>Poids (kg)</th><th>W/kg</th></tr></thead><tbody>
     ${R.map((r, i) => `<tr style="${r.dup ? 'opacity:.5' : ''}"><td><input type="checkbox" ${r.skip || r.dup ? '' : 'checked'} ${r.dup ? 'disabled' : ''} onchange="IMP.rows[${i}].skip=!this.checked"></td>
       <td>${esc(r.first + ' ' + r.last)}</td>
       <td><select class="form-control" style="padding:.2rem" onchange="IMP.rows[${i}].athleteId=this.value">${impAthleteOptions(r.athleteId)}</select></td>
-      <td>${fmtDate(r.date)}${r.dup ? ' (doublon)' : ''}</td><td>${fmtN(r.metrics.h, 1)}</td><td>${fmtN(r.metrics.rpp, 1)}</td></tr>`).join('')}
+      <td>${fmtDate(r.date)}${r.dup ? ' (doublon)' : ''}</td><td>${fmtN(r.metrics.h, 1)}</td><td>${fmtN(r.metrics.bw, 1)}</td><td>${fmtN(r.metrics.rpp, 1)}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="impCommit()">Importer</button></div>`);
 }

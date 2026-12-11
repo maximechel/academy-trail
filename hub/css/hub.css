@@ -56,3 +56,6 @@ body { background: var(--bg); }
 .form-grid .full { grid-column: 1 / -1; }
 .section-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: .6rem 0 .5rem; grid-column: 1 / -1; }
 .test-card .actions { display: flex; gap: .45rem; }
+
+.cmj-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; }
+.cmj-grid .chart-sm { height: 240px; }
