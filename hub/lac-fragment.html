@@ -1,0 +1,130 @@
+  <!-- ═══ VIEW: TEST FORM ═══ -->
+  <div id="v-form" style="display:none">
+    <div class="page-header">
+      <h1>📋 Nouveau test</h1>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="nav('tests')">Annuler</button>
+        <button class="btn btn-primary" onclick="saveTest()">💾 Sauvegarder</button>
+      </div>
+    </div>
+
+    <!-- Test info -->
+    <div class="card">
+      <div class="card-header"><h2>Informations générales</h2></div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Date du test</label>
+          <input type="date" id="f-date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Modalité</label>
+          <select id="f-modalite" class="form-control" onchange="onModalChange()">
+            <option value="Tapis roulant">Tapis roulant (km/h)</option>
+            <option value="Vélo / Ergocycle">Vélo / Ergocycle (W)</option>
+            <option value="Rameur">Rameur (W)</option>
+            <option value="SkiErg">SkiErg (W)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">FC maximale (bpm)</label>
+          <input type="number" id="f-fcmax" class="form-control" placeholder="ex : 204" min="100" max="250">
+        </div>
+      </div>
+    </div>
+
+    <!-- Paliers -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Paliers</h2>
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-secondary btn-sm" onclick="removePalier()">− Palier</button>
+          <button class="btn btn-secondary btn-sm" onclick="addPalier()">+ Palier</button>
+        </div>
+      </div>
+      <div class="alert alert-info">
+        <span>ℹ️</span>
+        <span>Palier 0 = mesure au repos (avant l'effort). Saisir la FC repos manuellement. Pour les paliers 1+, la FC sera calculée automatiquement depuis les données collées ci-dessous.</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Palier</th>
+              <th id="th-valeur">Vitesse (km/h)</th>
+              <th>FC moy. (bpm)</th>
+              <th>Lactate (mmol/L)</th>
+            </tr>
+          </thead>
+          <tbody id="paliers-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FC brutes -->
+    <div class="card">
+      <div class="card-header"><h2>Données FC brutes</h2></div>
+      <div class="fc-box">
+        📋 <strong>Protocole fixe : 3 min de palier + 1 min de repos.</strong><br>
+        Colle ici les valeurs FC battement par battement (1 valeur/seconde), séparées par retour à la ligne, virgule ou tabulation. Les données doivent commencer au <strong>début du palier 1</strong> — le palier 0 (repos) est saisi manuellement dans le tableau.
+      </div>
+      <div class="form-group">
+        <label class="form-label">Données FC (palier 1 → fin)</label>
+        <textarea id="f-fc-raw" class="form-control" rows="7" placeholder="128&#10;129&#10;130&#10;131&#10;132&#10;..."></textarea>
+      </div>
+      <div style="display:flex;align-items:center;gap:.9rem">
+        <button class="btn btn-primary" onclick="calcFcMeans()">⚡ Calculer FC moyennes</button>
+        <span id="fc-status" style="font-size:.8rem;color:var(--muted)"></span>
+      </div>
+    </div>
+
+    <!-- Zones -->
+    <div class="card">
+      <div class="card-header"><h2>Calcul des zones d'intensité</h2></div>
+      <div class="alert alert-info">
+        <span>📊</span>
+        <span>Assure-toi d'avoir renseigné toutes les valeurs (vitesse/puissance, FC, lactate) ainsi que la FC max avant de calculer.</span>
+      </div>
+      <button class="btn btn-success btn-lg" onclick="calcZones()">🧮 Calculer LT1, LT2 &amp; zones</button>
+      <div id="zones-preview" style="display:none;margin-top:1rem"></div>
+    </div>
+  </div>
+
+  <!-- ═══ VIEW: RESULTS ═══ -->
+  <div id="v-results" style="display:none">
+    <div class="page-header">
+      <h1 id="res-title">Résultats</h1>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="nav('tests')">← Retour</button>
+        <button class="btn btn-navy btn-lg" onclick="genPDF()">📄 Générer le PDF</button>
+      </div>
+    </div>
+    <div class="stat-grid" id="res-stats"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2>Courbe Lactate</h2></div>
+        <div class="chart-container"><canvas id="ch-lactate"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Courbe Fréquence Cardiaque</h2></div>
+        <div class="chart-container"><canvas id="ch-fc"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Zones d'intensité</h2></div>
+      <div class="table-wrap">
+        <table id="zones-table">
+          <thead>
+            <tr>
+              <th>Zone</th>
+              <th>Nom</th>
+              <th id="th-sp-min">Min</th>
+              <th id="th-sp-max">Max</th>
+              <th>FC min (bpm)</th>
+              <th>FC max (bpm)</th>
+            </tr>
+          </thead>
+          <tbody id="zones-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>

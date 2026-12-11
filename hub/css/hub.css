@@ -1,0 +1,57 @@
+/* Academy Trail — styles propres à l'appli fusionnée (complète lactate-base.css) */
+body { background: var(--bg); }
+
+/* Connexion */
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); }
+.login-card { background: #fff; border-radius: 14px; padding: 2rem; width: 100%; max-width: 400px; box-shadow: var(--shadow-lg); }
+.login-card h1 { font-size: 1.3rem; font-weight: 800; color: #0f172a; margin-bottom: .3rem; }
+.login-card p.sub { font-size: .85rem; color: var(--muted); margin-bottom: 1.2rem; }
+.error { color: var(--red); font-size: .82rem; min-height: 1.1rem; margin-top: .5rem; }
+
+/* Mise en page */
+.shell { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 63px); }
+.side { background: #fff; border-right: 1px solid var(--border); padding: 1rem; position: sticky; top: 63px; height: calc(100vh - 63px); overflow-y: auto; }
+.side-search { margin-bottom: .75rem; }
+.side-item { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; text-align: left; padding: .6rem .75rem; border: 1.5px solid transparent; border-radius: 8px; background: none; cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--text); margin-bottom: .2rem; }
+.side-item:hover { background: var(--bg); }
+.side-item.active { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.side-item small { font-weight: 500; color: var(--muted); font-size: .72rem; }
+.hub-main { padding: 1.5rem; max-width: 1180px; width: 100%; }
+.menu-btn { display: none; }
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: fixed; z-index: 90; left: 0; top: 63px; width: 290px; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow-lg); }
+  .side.open { transform: none; }
+  .menu-btn { display: inline-flex; }
+}
+
+/* Onglets */
+.tabs { display: flex; gap: .25rem; border-bottom: 2px solid var(--border); margin-bottom: 1.25rem; overflow-x: auto; }
+.tab { padding: .65rem 1.1rem; font-size: .9rem; font-weight: 700; color: var(--muted); background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* En-tête athlète */
+.ath-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.ath-head h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; letter-spacing: -.02em; }
+.ath-sub { font-size: .82rem; color: var(--muted); margin-top: .2rem; }
+
+/* Divers */
+.hint { font-size: .8rem; color: var(--muted); margin-bottom: .75rem; }
+.chart-sm { position: relative; height: 300px; }
+.delta-up { color: #15803d; font-weight: 700; }
+.delta-down { color: #b91c1c; font-weight: 700; }
+.delta-flat { color: var(--muted); font-weight: 700; }
+.pill { display: inline-block; padding: .15rem .55rem; border-radius: 20px; font-size: .72rem; font-weight: 700; }
+.pill-ok { background: #dcfce7; color: #15803d; }
+.pill-warn { background: #ffedd5; color: #c2410c; }
+.pill-bad { background: #fee2e2; color: #b91c1c; }
+.toolbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+.toast { position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #fff; padding: .7rem 1.1rem; border-radius: 8px; font-size: .85rem; opacity: 0; pointer-events: none; transition: all .25s; z-index: 700; max-width: 90vw; }
+.toast.show { opacity: 1; transform: translateX(-50%); }
+.toast.err { background: #b91c1c; }
+.modal.wide { max-width: 600px; max-height: 90vh; overflow-y: auto; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.form-grid .full { grid-column: 1 / -1; }
+.section-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: .6rem 0 .5rem; grid-column: 1 / -1; }
+.test-card .actions { display: flex; gap: .45rem; }

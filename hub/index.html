@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academy Trail</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="stylesheet" href="css/lactate-base.css">
+<link rel="stylesheet" href="css/hub.css">
+<link rel="stylesheet" href="css/vc.css">
+</head>
+<body>
+
+<!-- CONNEXION -->
+<section id="login" class="login" hidden>
+  <div class="login-card">
+    <h1>Academy Trail</h1>
+    <p class="sub">Suivi athlète : lactate, vitesse ascensionnelle, force, CMJ.</p>
+    <form id="login-form">
+      <div class="form-group"><label class="form-label">E-mail</label><input type="email" id="login-email" class="form-control" autocomplete="username" required></div>
+      <div class="form-group"><label class="form-label">Mot de passe</label><input type="password" id="login-pass" class="form-control" autocomplete="current-password" required></div>
+      <button class="btn btn-primary btn-lg" type="submit" style="width:100%;justify-content:center">Se connecter</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- APPLICATION -->
+<div id="app" hidden>
+  <nav class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-secondary btn-sm menu-btn" id="menu-btn" aria-label="Athlètes">☰</button>
+      <div class="logo-wrap" id="logo-wrap" onclick="document.getElementById('logo-file').click()" title="Ajouter votre logo">
+        <img id="logo-img"><span class="logo-icon" id="logo-icon">🏃</span>
+      </div>
+      <div>
+        <div class="app-name">Academy Trail</div>
+        <div class="app-sub">Suivi athlète</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="save-status" style="font-size:.75rem;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:.35rem;margin-right:.4rem"></span>
+      <button id="btn-logo2" class="btn btn-secondary btn-sm" onclick="document.getElementById('logo2-file').click()" title="Logo pied de page (signature)">🖼 Logo signature</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-lactate').click()" title="Importer une sauvegarde Lactate Pro (.json)">⬆ Import Lactate</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportAll()" title="Exporter toutes les données">⬇ Export</button>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Déconnexion</button>
+    </div>
+  </nav>
+  <input type="file" id="logo-file" accept="image/*" style="display:none">
+  <input type="file" id="logo2-file" accept="image/*" style="display:none">
+  <input type="file" id="import-lactate" accept=".json" style="display:none">
+  <div class="topbar-accent"></div>
+
+  <div class="shell">
+    <aside class="side" id="side">
+      <div class="side-search"><input type="search" id="athlete-search" class="form-control" placeholder="Rechercher un athlète"></div>
+      <div id="athlete-list"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:.75rem" onclick="openAthleteModal()">+ Nouvel athlète</button>
+    </aside>
+
+    <main class="hub-main">
+      <!-- Accueil -->
+      <div id="welcome" class="empty" style="display:none">
+        <div class="ei">🏃</div>
+        <h3>Choisis un athlète</h3>
+        <p>Sélectionne un athlète dans la liste, ou crée-en un nouveau. Ses tests lactate, vitesse ascensionnelle, force et CMJ sont réunis sur sa fiche.</p>
+      </div>
+
+      <!-- Fiche athlète -->
+      <div id="athlete-page" style="display:none">
+        <div class="ath-head">
+          <div><h1 id="ath-name"></h1><div class="ath-sub" id="ath-sub"></div></div>
+          <div class="page-actions">
+            <button class="btn btn-secondary btn-sm" onclick="openAthleteModal(H.athleteId)">✏️ Modifier</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteAthlete(H.athleteId)">🗑 Supprimer</button>
+          </div>
+        </div>
+        <div class="tabs" id="tabs">
+          <button class="tab" data-tab="lactate">Lactate</button>
+          <button class="tab" data-tab="vc">Vitesse ascensionnelle</button>
+          <button class="tab" data-tab="force">Force</button>
+          <button class="tab" data-tab="cmj">CMJ</button>
+        </div>
+
+        <!-- ONGLET LACTATE -->
+        <div id="panel-lactate" style="display:none">
+          <div id="lac-list">
+            <div class="page-header">
+              <h1 style="font-size:1.15rem">Tests lactate</h1>
+              <div class="page-actions"><button class="btn btn-primary" onclick="openNewTest()">+ Nouveau test</button></div>
+            </div>
+            <div id="client-summary"></div>
+            <div id="lac-hist-card" class="card" style="display:none">
+              <div class="card-header"><h2>Évolution des seuils (LT1 / LT2)</h2></div>
+              <div class="chart-sm"><canvas id="lac-hist"></canvas></div>
+            </div>
+            <div id="tests-list"></div>
+          </div>
+  <!-- ═══ VIEW: TEST FORM ═══ -->
+  <div id="v-form" style="display:none">
+    <div class="page-header">
+      <h1>📋 Nouveau test</h1>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="nav('tests')">Annuler</button>
+        <button class="btn btn-primary" onclick="saveTest()">💾 Sauvegarder</button>
+      </div>
+    </div>
+
+    <!-- Test info -->
+    <div class="card">
+      <div class="card-header"><h2>Informations générales</h2></div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Date du test</label>
+          <input type="date" id="f-date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Modalité</label>
+          <select id="f-modalite" class="form-control" onchange="onModalChange()">
+            <option value="Tapis roulant">Tapis roulant (km/h)</option>
+            <option value="Vélo / Ergocycle">Vélo / Ergocycle (W)</option>
+            <option value="Rameur">Rameur (W)</option>
+            <option value="SkiErg">SkiErg (W)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">FC maximale (bpm)</label>
+          <input type="number" id="f-fcmax" class="form-control" placeholder="ex : 204" min="100" max="250">
+        </div>
+      </div>
+    </div>
+
+    <!-- Paliers -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Paliers</h2>
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-secondary btn-sm" onclick="removePalier()">− Palier</button>
+          <button class="btn btn-secondary btn-sm" onclick="addPalier()">+ Palier</button>
+        </div>
+      </div>
+      <div class="alert alert-info">
+        <span>ℹ️</span>
+        <span>Palier 0 = mesure au repos (avant l'effort). Saisir la FC repos manuellement. Pour les paliers 1+, la FC sera calculée automatiquement depuis les données collées ci-dessous.</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Palier</th>
+              <th id="th-valeur">Vitesse (km/h)</th>
+              <th>FC moy. (bpm)</th>
+              <th>Lactate (mmol/L)</th>
+            </tr>
+          </thead>
+          <tbody id="paliers-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FC brutes -->
+    <div class="card">
+      <div class="card-header"><h2>Données FC brutes</h2></div>
+      <div class="fc-box">
+        📋 <strong>Protocole fixe : 3 min de palier + 1 min de repos.</strong><br>
+        Colle ici les valeurs FC battement par battement (1 valeur/seconde), séparées par retour à la ligne, virgule ou tabulation. Les données doivent commencer au <strong>début du palier 1</strong> — le palier 0 (repos) est saisi manuellement dans le tableau.
+      </div>
+      <div class="form-group">
+        <label class="form-label">Données FC (palier 1 → fin)</label>
+        <textarea id="f-fc-raw" class="form-control" rows="7" placeholder="128&#10;129&#10;130&#10;131&#10;132&#10;..."></textarea>
+      </div>
+      <div style="display:flex;align-items:center;gap:.9rem">
+        <button class="btn btn-primary" onclick="calcFcMeans()">⚡ Calculer FC moyennes</button>
+        <span id="fc-status" style="font-size:.8rem;color:var(--muted)"></span>
+      </div>
+    </div>
+
+    <!-- Zones -->
+    <div class="card">
+      <div class="card-header"><h2>Calcul des zones d'intensité</h2></div>
+      <div class="alert alert-info">
+        <span>📊</span>
+        <span>Assure-toi d'avoir renseigné toutes les valeurs (vitesse/puissance, FC, lactate) ainsi que la FC max avant de calculer.</span>
+      </div>
+      <button class="btn btn-success btn-lg" onclick="calcZones()">🧮 Calculer LT1, LT2 &amp; zones</button>
+      <div id="zones-preview" style="display:none;margin-top:1rem"></div>
+    </div>
+  </div>
+
+  <!-- ═══ VIEW: RESULTS ═══ -->
+  <div id="v-results" style="display:none">
+    <div class="page-header">
+      <h1 id="res-title">Résultats</h1>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="nav('tests')">← Retour</button>
+        <button class="btn btn-navy btn-lg" onclick="genPDF()">📄 Générer le PDF</button>
+      </div>
+    </div>
+    <div class="stat-grid" id="res-stats"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2>Courbe Lactate</h2></div>
+        <div class="chart-container"><canvas id="ch-lactate"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Courbe Fréquence Cardiaque</h2></div>
+        <div class="chart-container"><canvas id="ch-fc"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Zones d'intensité</h2></div>
+      <div class="table-wrap">
+        <table id="zones-table">
+          <thead>
+            <tr>
+              <th>Zone</th>
+              <th>Nom</th>
+              <th id="th-sp-min">Min</th>
+              <th id="th-sp-max">Max</th>
+              <th>FC min (bpm)</th>
+              <th>FC max (bpm)</th>
+            </tr>
+          </thead>
+          <tbody id="zones-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+        </div><!-- /panel-lactate -->
+
+        <!-- ONGLET VITESSE ASCENSIONNELLE -->
+        <div id="panel-vc" style="display:none"></div>
+        <!-- ONGLET FORCE -->
+        <div id="panel-force" style="display:none"></div>
+        <!-- ONGLET CMJ -->
+        <div id="panel-cmj" style="display:none"></div>
+      </div><!-- /athlete-page -->
+    </main>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="loading" class="loading-cover" style="display:none">
+  <div class="spinner"></div>
+  <div style="color:var(--muted);font-size:.88rem">Génération du PDF en cours…</div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/lactate.js"></script>
+<script src="js/lactate-port.js"></script>
+<script src="js/force.js"></script>
+<script src="js/cmj.js"></script>
+<script src="js/vc.js"></script>
+<script type="module" src="js/vc/vc-app.js"></script>
+<script>boot();</script>
+</body>
+</html>
