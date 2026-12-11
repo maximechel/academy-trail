@@ -485,7 +485,7 @@ function drawCharts(test) {
             `R² = ${fcR2.toFixed(3)}${fcR2>=0.99?' — excellente linéarité':fcR2>=0.97?' — très bonne linéarité':fcR2>=0.90?' — bonne linéarité':' — linéarité modérée'}`
           ],
           font:{ size:11, weight:'600' },
-          color:['#1e3a5f','#64748b'],
+          color:['#ffffff','rgba(255,255,255,.6)'],
           align:'start',
           padding:{ bottom:8 }
         }
