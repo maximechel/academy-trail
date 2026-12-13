@@ -34,7 +34,10 @@ export async function buildPdf({ athlete, d, r, slopes, hz, chart, fmt: fmt0, fm
   txt("D'asc (réserve au-dessus de la VC)", 112, 66, { size: 9, color: [200, 205, 225] });
   txt(`${fmt(r.dprime)} m`, 112, 77, { size: 16, color: [255, 255, 255] });
   const ql = { good: [126, 227, 210], warn: [255, 201, 112], bad: [255, 140, 152] }[r.quality.level];
-  txt(`Qualité : ${r.quality.label}${r.seVcPct != null ? ` (VC ±${fmt(r.seVcPct, 1)} %, R² = ${fmt(r.r2, 4)})` : ''}`, 112, 86, { size: 9, color: ql, bold: true });
+  if (r.seVcPct != null && r.vc > 0 && r.dprime > 0) {
+    txt(`Incertitude VC : ±${fmt(r.seVcPct, 1)} %  (R² = ${fmt(r.r2, 4)})`, 112, 85, { size: 9, color: ql, bold: true });
+    txt('Plus cette valeur est élevée, plus le résultat est à interpréter avec prudence.', 112, 89, { size: 6.5, color: [200, 205, 225] });
+  } else txt(r.quality.label, 112, 86, { size: 9, color: ql, bold: true });
 
   // Zones
   let y = 104;

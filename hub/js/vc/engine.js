@@ -133,10 +133,10 @@ export function fitCriticalSpeed(points) {
 
 export function qualityOf(r) {
   if (r.vc <= 0 || r.dprime <= 0) return { level: 'bad', label: 'Incohérent', msg: "VC ou D' négatif : un effort n'a sans doute pas été fait à fond." };
-  if (r.n < 3) return { level: 'warn', label: '2 efforts', msg: "Calcul possible, mais pas de contrôle de qualité de l'ajustement." };
-  if (r.seVcPct < 5 && r.seDpPct < 10) return { level: 'good', label: 'Fiable', msg: "Erreur-type VC < 5 % et D' < 10 %." };
-  if (r.seVcPct < 5) return { level: 'warn', label: "D' imprécis", msg: "VC fiable, mais D' peu précis : à interpréter avec prudence." };
-  return { level: 'bad', label: 'À refaire', msg: 'Erreur-type de la VC ≥ 5 % : un effort a probablement été mal géré.' };
+  const note = 'Plus cette valeur est élevée, plus le résultat doit être interprété avec prudence.';
+  if (r.n < 3 || r.seVcPct == null) return { level: 'warn', label: '2 efforts : incertitude non calculable', msg: "Calcul possible, mais pas de contrôle de l'ajustement. " + note };
+  const v = (Math.round(r.seVcPct * 10) / 10).toString().replace('.', ',');
+  return { level: r.seVcPct < 5 ? 'good' : 'warn', label: `Incertitude VC ±${v} %`, msg: note };
 }
 
 // ---------- Zones (modèle à 3 domaines — Hunter et al. 2024) ----------

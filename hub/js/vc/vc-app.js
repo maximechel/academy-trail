@@ -3,8 +3,8 @@
 //  Port de l'appli VC ascensionnelle dans la fiche athlète de l'appli fusionnée.
 //  Mêmes tables (vc_tests), mêmes calculs (engine.js), même compte rendu PDF.
 // ════════════════════════════════════════════════════
-import * as E from './engine.js';
-import { buildPdf } from './pdf.js';
+import * as E from './engine.js?v=15';
+import { buildPdf } from './pdf.js?v=15';
 
 const DEFAULTS = { slope: 13, threshold: 82, location: "Côte de l'Académie" };
 const SLOPES = [8, 10, 12, 15, 20, 25];
@@ -35,7 +35,7 @@ function renderList() {
         <div><span class="big">${t.results ? fmt(t.results.vc) : '—'}</span><small>VCasc (m/h)</small></div>
         <div><span class="big">${t.results ? fmt(t.results.dprime) : '—'}</span><small>D'asc (m)</small></div>
         <div><span class="big">${t.results?.zones ? fmt(t.results.zones[0].to) : '—'}</span><small>Limite Z1 (m/h)</small></div>
-        <div>${t.results ? `<span class="vpill ${t.results.quality.level}">${esc(t.results.quality.label)}</span>` : ''}</div></div>`).join('')}</div>
+        <div>${t.results ? `<span class="vpill ${t.results.quality.level}">${esc(t.results.seVcPct != null ? E.qualityOf(t.results).label : t.results.quality.label)}</span>` : ''}</div></div>`).join('')}</div>
     </div>` : `<div class="empty"><div class="ei">⛰️</div><h3>Aucun test en côte</h3><p>Importe les trois fichiers .fit du test (9, 6 et 3 min).</p></div>`}`;
   q('#vc-new').onclick = () => openTest(null);
   P().querySelectorAll('[data-t]').forEach(r => { r.onclick = () => openTest(r.dataset.t); r.onkeydown = e => { if (e.key === 'Enter') r.click(); }; });
@@ -299,7 +299,7 @@ function renderResults() {
       <div class="hero-side">
         <div><div class="v">${fmt(r.dprime)} m</div><div class="k">D'asc, réserve au-dessus de la VC</div></div>
         <div><span class="vpill ${r.quality.level}">${esc(r.quality.label)}</span>
-          <div class="quality-msg">${esc(r.quality.msg)}${r.seVcPct != null ? ` (VC ±${fmt(r.seVcPct, 1)} %, D' ±${fmt(r.seDpPct, 0)} %)` : ''}</div></div>
+          <div class="quality-msg">${esc(r.quality.msg)}${r.seDpPct != null ? ` (D' ±${fmt(r.seDpPct, 0)} %)` : ''}</div></div>
       </div>
     </div>
     <div class="vgrid-2" style="margin-top:1.2rem">
