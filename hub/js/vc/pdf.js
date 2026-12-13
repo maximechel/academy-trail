@@ -23,9 +23,9 @@ export async function buildPdf({ athlete, d, r, slopes, check, chart, fmt: fmt0,
   if (logo) { try { doc.addImage(logo.src, logo.fmt, M, 12 + (18 - logo.h) / 2, logo.w, logo.h); } catch { /* logo illisible : on continue */ } }
   else txt("Ruthène Coach'in", M, 22, { size: 13, bold: true });
   txt('Test de vitesse critique ascensionnelle', W - M, 19, { align: 'right', size: 11, bold: true });
-  txt(`${fmtDate(d.test_date)} - ${d.location || ''}`, W - M, 25, { align: 'right', size: 9, color: MUTED });
+  txt(fmtDate(d.test_date), W - M, 25, { align: 'right', size: 9, color: MUTED });
   txt(athlete, M, 44, { size: 22, bold: true });
-  txt(`Protocole 9 - 6 - 3 min en côte - pente de la côte : ${fmt(d.slope_test_pct, 1)} %`, M, 51, { size: 9.5, color: MUTED });
+  txt(`Protocole 9 - 6 - 3 min en côte - pente moyenne : ${fmt(d.slope_test_pct, d.slope_test_pct % 1 ? 1 : 0)} %`, M, 51, { size: 9.5, color: MUTED });
 
   // Bandeau résultat
   doc.setFillColor(...NAVY); doc.roundedRect(M, 57, W - 2 * M, 34, 4, 4, 'F');
