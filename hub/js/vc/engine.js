@@ -134,9 +134,9 @@ export function fitCriticalSpeed(points) {
 export function qualityOf(r) {
   if (r.vc <= 0 || r.dprime <= 0) return { level: 'bad', label: 'Incohérent', msg: "VC ou D' négatif : un effort n'a sans doute pas été fait à fond." };
   const note = 'Plus cette valeur est élevée, plus le résultat doit être interprété avec prudence.';
-  if (r.n < 3 || r.seVcPct == null) return { level: 'warn', label: '2 efforts : incertitude non calculable', msg: "Calcul possible, mais pas de contrôle de l'ajustement. " + note };
+  if (r.n < 3 || r.seVcPct == null) return { level: 'warn', label: '2 efforts', msg: "Calcul possible, mais pas de contrôle de l'ajustement. " + note };
   const v = (Math.round(r.seVcPct * 10) / 10).toString().replace('.', ',');
-  return { level: r.seVcPct < 5 ? 'good' : 'warn', label: `Incertitude VC ±${v} %`, msg: note };
+  return { level: r.seVcPct < 5 ? 'good' : 'warn', label: `±${v} %`, msg: note };
 }
 
 // ---------- Zones (modèle à 3 domaines — Hunter et al. 2024) ----------
@@ -199,3 +199,18 @@ export function hrZones(hrA, hrB) {
 // ---------- Utilitaires ----------
 export const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 export const fmt = (x, d = 0) => x == null || !isFinite(x) ? '—' : x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// ---------- Contrôle : chaque effort était-il vraiment maximal ? ----------
+// Compare la FC max de chaque effort à la plus haute FC max atteinte pendant le test.
+export const EFFORT_FC_GAP = 6; // bpm
+export function effortCheck(efforts) {
+  const withHr = efforts.filter(e => e.hrMax || e.hrMean);
+  if (withHr.length < 2) return { status: 'na', items: [], msg: 'FC indisponible : contrôle impossible.' };
+  const val = e => e.hrMax || e.hrMean;
+  const ref = Math.max(...withHr.map(val));
+  const items = withHr.map(e => ({ minutes: e.minutes, hrMax: Math.round(val(e)), gap: Math.round(ref - val(e)), ok: ref - val(e) < EFFORT_FC_GAP }));
+  const bad = items.filter(i => !i.ok);
+  return bad.length
+    ? { status: 'warn', items, msg: `Effort ${bad.map(i => i.minutes + ' min').join(', ')} : FC max inférieure de ${bad.map(i => i.gap).join(', ')} bpm au pic du test. L'effort n'était peut-être pas maximal.` }
+    : { status: 'ok', items, msg: 'FC max atteinte comparable sur tous les efforts : efforts maximaux.' };
+}

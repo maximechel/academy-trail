@@ -3,8 +3,8 @@
 //  Port de l'appli VC ascensionnelle dans la fiche athlète de l'appli fusionnée.
 //  Mêmes tables (vc_tests), mêmes calculs (engine.js), même compte rendu PDF.
 // ════════════════════════════════════════════════════
-import * as E from './engine.js?v=15';
-import { buildPdf } from './pdf.js?v=15';
+import * as E from './engine.js?v=16';
+import { buildPdf } from './pdf.js?v=16';
 
 const DEFAULTS = { slope: 13, threshold: 82, location: "Côte de l'Académie" };
 const SLOPES = [8, 10, 12, 15, 20, 25];
@@ -95,9 +95,6 @@ function compute(d) {
     const r = E.fitCriticalSpeed(ef.map(e => ({ t_h: e.minutes / 60, dplus: e.dplus })));
     r.zones = E.zones(r.vc, d.threshold_pct);
     r.slope_test_pct = d.slope_test_pct; r.threshold_pct = d.threshold_pct;
-    const hc = d.hr_calibration;
-    const hrA = hc?.manualA || hc?.blockA?.hrLast5, hrB = hc?.manualB || hc?.blockB?.hrLast5;
-    r.hr = hrA && hrB ? { a: Math.round(hrA), b: Math.round(hrB) } : null;
     return r;
   } catch { return null; }
 }
@@ -139,19 +136,13 @@ function renderTest() {
 
     <div id="vc-results"></div>
 
-    <div class="vpanel">
-      <h2>Calibration de la fréquence cardiaque</h2>
-      <p class="vhint">Facultatif. Fichier .fit de la séance 2 × 10 min (bloc A à 80 % et bloc B à 95 % de la VCasc). La FC moyenne des 5 dernières minutes de chaque bloc donne les limites des zones.</p>
-      <div id="vc-hr-cal"></div>
-    </div>
-
     <div class="vpanel"><h2>Notes</h2><textarea id="vc-f-notes" rows="3" style="margin-top:.8rem" placeholder="Météo, état du terrain, sensations…">${esc(d.notes)}</textarea></div>
 
     <div class="save-bar">
       ${tid ? '<button class="btn btn-danger" id="vc-del">Supprimer</button>' : ''}
       <button class="btn btn-primary btn-lg" id="vc-save">${tid ? 'Enregistrer les modifications' : 'Enregistrer le test'}</button>
     </div>
-    <p class="refs">Méthode : modèle linéaire D+ = VCasc × t + D'asc (Lipková et al., 2025) · zones à 3 domaines, limite Z1/Z2 à 82 % de la VC (Hunter et al., 2024) · dépendance de la vitesse ascensionnelle à la pente (Hingrand et al., 2023) · correction de pente par l'équation de coût énergétique de Minetti et al. (2002). La correction de pente est une estimation : à recouper avec la FC et les sensations sur les pentes très différentes de la côte test.</p>`;
+    <p class="refs">Méthode : modèle linéaire D+ = VCasc × t + D'asc (Lipková et al., 2025) · zones à 3 domaines, limite Z1/Z2 à 82 % de la VC (Hunter et al., 2024) · dépendance de la vitesse ascensionnelle à la pente (Hingrand et al., 2023) · correction de pente par l'équation de coût énergétique de Minetti et al. (2002). La correction de pente est une estimation : à recouper avec les sensations sur les pentes très différentes de la côte test.</p>`;
 
   const input = q('#vc-fit-input'), drop = q('#vc-drop');
   q('#vc-back').onclick = backToList;
@@ -170,7 +161,7 @@ function renderTest() {
   if (q('#vc-del')) q('#vc-del').onclick = deleteTest;
   if (q('#vc-pdf')) q('#vc-pdf').onclick = () => makePdf(a);
 
-  renderEfforts(); renderResults(); renderHrCal();
+  renderEfforts(); renderResults();
 }
 
 async function addFiles(files) {
@@ -188,7 +179,7 @@ async function addFiles(files) {
     } catch (e) { toast(e.message, true); }
   }
   d.efforts.sort((x, y) => y.minutes - x.minutes);
-  renderEfforts(); renderResults(); renderHrCal();
+  renderEfforts(); renderResults();
 }
 
 function renderEfforts() {
@@ -206,16 +197,16 @@ function renderEfforts() {
       <div class="effort-stats">
         <div><div class="k">D+ (m)</div><input type="number" step="0.1" value="${Math.round(e.dplus * 10) / 10}" data-dp="${m}" aria-label="D+ de l'effort de ${m} min"></div>
         <div><div class="k">V. asc.</div><div class="v">${fmt(e.dplus / (m / 60))} <small class="vmuted">m/h</small></div></div>
-        <div><div class="k">FC moy.</div><div class="v">${fmt(e.hrMean)}</div></div>
+        <div><div class="k">FC moy. / max</div><div class="v">${fmt(e.hrMean)} <small class="vmuted">/ ${fmt(e.hrMax)}</small></div></div>
       </div>
       ${e.edited ? `<div class="tag">D+ corrigé à la main (auto : ${fmt(e.dplusAuto, 1)} m)</div>` : ''}
     </div>`;
   }).join('');
-  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { d.efforts = d.efforts.filter(e => e.minutes !== +b.dataset.rm); renderEfforts(); renderResults(); renderHrCal(); });
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { d.efforts = d.efforts.filter(e => e.minutes !== +b.dataset.rm); renderEfforts(); renderResults(); });
   box.querySelectorAll('[data-dp]').forEach(i => i.onchange = () => {
     const e = d.efforts.find(x => x.minutes === +i.dataset.dp); const v = parseFloat(i.value);
     if (!(v > 0)) { i.value = e.dplus; return; }
-    e.dplus = v; e.edited = Math.abs(v - e.dplusAuto) > 0.05; renderEfforts(); renderResults(); renderHrCal();
+    e.dplus = v; e.edited = Math.abs(v - e.dplusAuto) > 0.05; renderEfforts(); renderResults();
   });
   box.querySelectorAll('.dur-sel').forEach(s => s.onchange = () => {
     const from = +s.dataset.m, to = +s.value;
@@ -227,7 +218,7 @@ function renderEfforts() {
       if (other) d.efforts.push(effortFromSeries(unpack(other.series), from, other.fileName));
       d.efforts.sort((x, y) => y.minutes - x.minutes);
     } catch (err) { toast(err.message, true); }
-    renderEfforts(); renderResults(); renderHrCal();
+    renderEfforts(); renderResults();
   });
   for (const e of d.efforts) {
     const c = q(`#vc-mini-${e.minutes}`); if (!c) continue;
@@ -290,7 +281,6 @@ function renderResults() {
   const vs = V.viewSlope ?? test;
   const f = E.slopeFactor(test, vs);
   const zs = E.zones(r.vc, d.threshold_pct, f);
-  const hz = r.hr ? E.hrZones(r.hr.a, r.hr.b) : null;
   const chips = [...new Set([...SLOPES, test])].sort((a, b) => a - b);
   box.innerHTML = `
     <div class="hero">${contoursSVG(d.efforts[0])}
@@ -302,6 +292,9 @@ function renderResults() {
           <div class="quality-msg">${esc(r.quality.msg)}${r.seDpPct != null ? ` (D' ±${fmt(r.seDpPct, 0)} %)` : ''}</div></div>
       </div>
     </div>
+    ${(() => { const c = E.effortCheck(d.efforts); return `<div class="vpanel" style="margin-top:1.2rem"><h2>Contrôle des efforts maximaux</h2>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:.6rem 0">${c.items.map(i => `<span class="vpill ${i.ok ? 'good' : 'warn'}">${i.minutes} min · FC max ${i.hrMax} bpm${i.ok ? '' : ' (−' + i.gap + ')'}</span>`).join('')}</div>
+      <p class="vhint" style="margin:0">${esc(c.msg)}</p></div>`; })()}
     <div class="vgrid-2" style="margin-top:1.2rem">
       <div class="vpanel">
         <h2>Zones d'intensité</h2>
@@ -312,7 +305,6 @@ function renderResults() {
           <span class="sw" style="background:${ZCOL[z.id]}"></span>
           <span class="zn">${z.id} · ${z.name}<small>${['Endurance, sorties longues, allure ultra', 'Tempo et seuil en côte (haut de zone pour le seuil)', 'Fractionné court, dosé avec le D\'asc'][k]}</small></span>
           <span class="zv">${k === 0 ? '< ' + fmt(z.to) : k === 1 ? fmt(z.from) + ' – ' + fmt(z.to) : '> ' + fmt(z.from)} <small class="vmuted">m/h</small></span>
-          <span class="zh ${hz ? '' : 'none'}">${hz ? (k === 0 ? '< ' + hz[0].to : k === 1 ? hz[1].from + ' – ' + hz[1].to : 'à la vitesse') + (k < 2 ? ' bpm' : '') : (k === 0 ? 'FC : calibration' : '')}</span>
         </div>`).join('')}</div>
         ${f !== 1 ? `<p class="vhint" style="margin:.8rem 0 0">Coefficient de pente : × ${fmt(f, 2)} (Minetti et al., 2002).</p>` : ''}
       </div>
@@ -353,43 +345,6 @@ function renderResults() {
   });
 }
 
-function renderHrCal() {
-  const d = V.draft, box = q('#vc-hr-cal'); if (!box) return;
-  const r = compute(d), hc = d.hr_calibration;
-  box.innerHTML = `
-    ${r ? `<label class="drop" id="vc-drop-hr" style="padding:1.1rem" tabindex="0"><input type="file" id="vc-hr-input" accept=".fit" hidden>
-      <strong style="font-size:1rem">${hc?.fileName ? esc(hc.fileName) : 'Déposer le fichier de la séance de calibration'}</strong>
-      <span>Cibles : bloc A ${fmt(r.vc * 0.8)} m/h · bloc B ${fmt(r.vc * 0.95)} m/h (10 min chacun)</span></label>` : '<p class="vhint" style="margin:0">Disponible une fois la VC calculée.</p>'}
-    ${r ? `<div class="form-row" style="margin-top:1rem;grid-template-columns:1fr 1fr">
-      <label class="vf">FC bloc A (bpm)${hc?.blockA ? ` <span class="vmuted">détecté à ${fmt(hc.blockA.vasc)} m/h${hc.blockA.ok ? '' : ' — à vérifier'}</span>` : ''}
-        <input type="number" id="vc-hr-a" value="${hc?.manualA ?? (hc?.blockA?.hrLast5 ? Math.round(hc.blockA.hrLast5) : '')}" placeholder="ex. 148"></label>
-      <label class="vf">FC bloc B (bpm)${hc?.blockB ? ` <span class="vmuted">détecté à ${fmt(hc.blockB.vasc)} m/h${hc.blockB.ok ? '' : ' — à vérifier'}</span>` : ''}
-        <input type="number" id="vc-hr-b" value="${hc?.manualB ?? (hc?.blockB?.hrLast5 ? Math.round(hc.blockB.hrLast5) : '')}" placeholder="ex. 167"></label>
-    </div><p class="vhint" style="margin:.6rem 0 0">Tu peux aussi saisir directement les FC issues d'un test lactate.</p>` : ''}`;
-  if (!r) return;
-  const inp = q('#vc-hr-input'), drop = q('#vc-drop-hr');
-  inp.onchange = () => calFile(inp.files[0]);
-  drop.onkeydown = e => { if (e.key === 'Enter') inp.click(); };
-  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => calFile(e.dataTransfer.files[0]));
-  const setHr = (k, v) => { d.hr_calibration = d.hr_calibration || {}; d.hr_calibration[k] = parseFloat(v) || null; renderResults(); };
-  q('#vc-hr-a').onchange = e => setHr('manualA', e.target.value);
-  q('#vc-hr-b').onchange = e => setHr('manualB', e.target.value);
-  async function calFile(f) {
-    if (!f) return;
-    try {
-      const s = await readFit(f);
-      const A = E.findSteadyBlock(s, r.vc * 0.8), B = E.findSteadyBlock(s, r.vc * 0.95);
-      if (!A || !B) throw new Error('Séance trop courte pour y trouver deux blocs de 10 min.');
-      const strip = b => ({ vasc: b.vasc, hrLast5: b.hrLast5, ok: b.ok, i0: b.i0, i1: b.i1 });
-      d.hr_calibration = { fileName: f.name, blockA: strip(A), blockB: strip(B), manualA: null, manualB: null };
-      if (!A.ok || !B.ok) toast('Un des blocs n\'a pas été couru à la vitesse cible : vérifie les FC proposées.', true);
-      renderHrCal(); renderResults();
-    } catch (e) { toast(e.message, true); }
-  }
-}
-
 // ── Enregistrement / suppression / PDF ──────────────
 async function saveTest() {
   const d = V.draft, r = compute(d);
@@ -397,7 +352,7 @@ async function saveTest() {
   const row = {
     athlete_id: d.athlete_id, test_date: d.test_date, location: d.location, protocol: '9-6-3',
     slope_test_pct: d.slope_test_pct, threshold_pct: d.threshold_pct, efforts: d.efforts,
-    results: r ? { vc: r.vc, dprime: r.dprime, n: r.n, r2: r.r2, seVcPct: r.seVcPct, seDpPct: r.seDpPct, quality: r.quality, zones: r.zones.map(z => ({ ...z, to: isFinite(z.to) ? z.to : null })), hr: r.hr, threshold_pct: d.threshold_pct, slope_test_pct: d.slope_test_pct } : null,
+    results: r ? { vc: r.vc, dprime: r.dprime, n: r.n, r2: r.r2, seVcPct: r.seVcPct, seDpPct: r.seDpPct, quality: r.quality, zones: r.zones.map(z => ({ ...z, to: isFinite(z.to) ? z.to : null })), threshold_pct: d.threshold_pct, slope_test_pct: d.slope_test_pct } : null,
     hr_calibration: d.hr_calibration, notes: d.notes || null,
   };
   const btn = q('#vc-save'); btn.disabled = true;
@@ -425,6 +380,6 @@ async function makePdf(a) {
     return { p, z1: z[0].to, vc: z[1].to, test: p === test };
   });
   const reg = q('#vc-reg');
-  try { await buildPdf({ athlete: fullName(a), d, r, slopes, hz: r.hr ? E.hrZones(r.hr.a, r.hr.b) : null, chart: reg?.toDataURL('image/png', 1), fmt, fmtDate }); }
+  try { await buildPdf({ athlete: fullName(a), d, r, slopes, check: E.effortCheck(d.efforts), chart: reg?.toDataURL('image/png', 1), fmt, fmtDate }); }
   catch (e) { console.error(e); toast('Erreur PDF : ' + e.message, true); }
 }

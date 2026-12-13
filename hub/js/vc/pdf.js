@@ -11,7 +11,7 @@ async function logoInfo() {
   return { src, fmt: /^data:image\/jpe?g/.test(src) ? 'JPEG' : 'PNG', w, h };
 }
 
-export async function buildPdf({ athlete, d, r, slopes, hz, chart, fmt: fmt0, fmtDate }) {
+export async function buildPdf({ athlete, d, r, slopes, check, chart, fmt: fmt0, fmtDate }) {
   const fmt = (...a) => fmt0(...a).replace(/[  ]/g, ' ');
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -35,7 +35,7 @@ export async function buildPdf({ athlete, d, r, slopes, hz, chart, fmt: fmt0, fm
   txt(`${fmt(r.dprime)} m`, 112, 77, { size: 16, color: [255, 255, 255] });
   const ql = { good: [126, 227, 210], warn: [255, 201, 112], bad: [255, 140, 152] }[r.quality.level];
   if (r.seVcPct != null && r.vc > 0 && r.dprime > 0) {
-    txt(`Incertitude VC : ±${fmt(r.seVcPct, 1)} %  (R² = ${fmt(r.r2, 4)})`, 112, 85, { size: 9, color: ql, bold: true });
+    txt(`±${fmt(r.seVcPct, 1)} %`, 112, 85, { size: 9, color: ql, bold: true });
     txt('Plus cette valeur est élevée, plus le résultat est à interpréter avec prudence.', 112, 89, { size: 6.5, color: [200, 205, 225] });
   } else txt(r.quality.label, 112, 86, { size: 9, color: ql, bold: true });
 
@@ -50,16 +50,14 @@ export async function buildPdf({ athlete, d, r, slopes, hz, chart, fmt: fmt0, fm
     txt(`${z.id} - ${z.name}`, M + 6, y, { size: 11, bold: true });
     txt(labels[k], M + 6, y + 4.2, { size: 8, color: MUTED });
     const range = k === 0 ? `< ${fmt(z.to)} m/h` : k === 1 ? `${fmt(z.from)} - ${fmt(z.to)} m/h` : `> ${fmt(z.from)} m/h`;
-    txt(range, 140, y, { size: 11, align: 'right' });
-    const h = hz ? (k === 0 ? `< ${hz[0].to} bpm` : k === 1 ? `${hz[1].from} - ${hz[1].to} bpm` : 'à la vitesse') : (k === 0 ? 'FC : non calibrée' : '');
-    txt(h, W - M, y, { size: 10, align: 'right', color: hz ? NAVY : MUTED });
+    txt(range, W - M, y, { size: 11, align: 'right' });
     doc.setDrawColor(...LINE); doc.line(M, y + 6.5, W - M, y + 6.5);
   });
 
   // Correction de pente
   y += 18;
   txt('Zones selon la pente de la séance', M, y, { size: 12, bold: true });
-  txt('Correction par le coût énergétique de la pente (Minetti et al., 2002). Estimation à recouper avec la FC.', M, y + 5, { size: 8, color: MUTED });
+  txt('Correction par le coût énergétique de la pente (Minetti et al., 2002). Estimation à recouper avec les sensations de l\'athlète.', M, y + 5, { size: 8, color: MUTED });
   y += 13;
   txt('Pente', M, y, { size: 8.5, color: MUTED }); txt('Z1 jusqu\'à', 70, y, { size: 8.5, color: MUTED, align: 'right' }); txt('Z2 jusqu\'à (VC)', 105, y, { size: 8.5, color: MUTED, align: 'right' });
   slopes.forEach(s => {
@@ -74,15 +72,17 @@ export async function buildPdf({ athlete, d, r, slopes, hz, chart, fmt: fmt0, fm
   y += 14;
   txt('Efforts retenus', M, y, { size: 12, bold: true });
   y += 7;
-  ['Durée', 'D+', 'Vitesse asc.', 'FC moyenne', 'Fichier'].forEach((h, i) => txt(h, [M, 45, 75, 105, 125][i], y, { size: 8.5, color: MUTED }));
+  ['Durée', 'D+', 'Vitesse asc.', 'FC moy.', 'FC max', 'Fichier'].forEach((h, i) => txt(h, [M, 40, 65, 100, 122, 145][i], y, { size: 8.5, color: MUTED }));
   d.efforts.forEach(e => {
     y += 6.5;
     txt(`${e.minutes} min`, M, y, { size: 10 });
-    txt(`${fmt(e.dplus, 1)} m${e.edited ? ' *' : ''}`, 45, y, { size: 10 });
-    txt(`${fmt(e.dplus / (e.minutes / 60))} m/h`, 75, y, { size: 10 });
-    txt(e.hrMean ? `${fmt(e.hrMean)} bpm` : '-', 105, y, { size: 10 });
-    txt((e.fileName || '').slice(0, 40), 125, y, { size: 8, color: MUTED });
+    txt(`${fmt(e.dplus, 1)} m${e.edited ? ' *' : ''}`, 40, y, { size: 10 });
+    txt(`${fmt(e.dplus / (e.minutes / 60))} m/h`, 65, y, { size: 10 });
+    txt(e.hrMean ? `${fmt(e.hrMean)} bpm` : '-', 100, y, { size: 10 });
+    txt(e.hrMax ? `${fmt(e.hrMax)} bpm` : '-', 122, y, { size: 10 });
+    txt((e.fileName || '').slice(0, 24), 145, y, { size: 8, color: MUTED });
   });
+  if (check && check.status !== 'na') { y += 7; txt(check.msg, M, y, { size: 8.5, bold: true, color: check.status === 'ok' ? [21, 128, 61] : [180, 83, 9] }); }
   if (d.efforts.some(e => e.edited)) { y += 5; txt('* D+ corrigé manuellement (repère au sol).', M, y, { size: 7.5, color: MUTED }); }
   if (d.notes) { y += 9; txt('Notes', M, y, { size: 10, bold: true }); const lines = doc.splitTextToSize(d.notes, W - 2 * M); txt(lines.slice(0, 4).join('\n'), M, y + 5, { size: 9 }); }
 
