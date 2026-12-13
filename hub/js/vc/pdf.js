@@ -17,7 +17,7 @@ export async function buildPdf({ athlete, d, r, slopes, check, chart, fmt: fmt0,
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210, M = 16;
   const logo = await logoInfo();
-  const txt = (s, x, y, o = {}) => { doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 10); doc.setTextColor(...(o.color || NAVY)); doc.text(String(s), x, y, { align: o.align || 'left' }); };
+  const txt = (s, x, y, o = {}) => { doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 10); doc.setTextColor(...(o.color || NAVY)); doc.text(String(s).replace(/[^\u0000-\u00ff]/g, c => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\u0000-\u00ff]/g, '?')), x, y, { align: o.align || 'left' }); };
 
   // En-tête
   if (logo) { try { doc.addImage(logo.src, logo.fmt, M, 12 + (18 - logo.h) / 2, logo.w, logo.h); } catch { /* logo illisible : on continue */ } }
@@ -100,7 +100,8 @@ export async function buildPdf({ athlete, d, r, slopes, check, chart, fmt: fmt0,
   doc.setDrawColor(...RED); doc.setLineWidth(0.8); doc.line(M, y2 + 3, M + 24, y2 + 3); doc.setLineWidth(0.2);
   y2 += 11;
   const H = t => { y2 += 2; txt(t, M, y2, { size: 10, bold: true }); y2 += 5; };
-  const P = (t, o = {}) => { const ls = doc.splitTextToSize(t, W - 2 * M - (o.indent || 0)); ls.forEach(l => { txt(l, M + (o.indent || 0), y2, { size: o.size || 8.5, color: o.color || [60, 66, 100] }); y2 += 4; }); };
+  const clean = t => String(t).replace(/[^\u0000-\u00ff]/g, c => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\u0000-\u00ff]/g, '?'));
+  const P = (t, o = {}) => { t = clean(t); const ls = doc.splitTextToSize(t, W - 2 * M - (o.indent || 0)); ls.forEach(l => { txt(l, M + (o.indent || 0), y2, { size: o.size || 8.5, color: o.color || [60, 66, 100] }); y2 += 4; }); };
   H('1. Mesure des efforts');
   P("Chaque fichier .fit est rééchantillonné à 1 Hz et l'altitude est lissée par une moyenne glissante de 7 s. Le D+ d'un effort est le gain d'altitude net (altitude finale moins altitude initiale) sur la fenêtre de durée t (9, 6 ou 3 min) qui donne le plus grand gain dans le fichier. Il peut être corrigé à la main (repère au sol, marqué *). La vitesse ascensionnelle est D+ / t, en m/h.");
   H('2. Modèle de vitesse critique');

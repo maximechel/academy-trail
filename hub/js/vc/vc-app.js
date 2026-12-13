@@ -3,8 +3,8 @@
 //  Port de l'appli VC ascensionnelle dans la fiche athlète de l'appli fusionnée.
 //  Mêmes tables (vc_tests), mêmes calculs (engine.js), même compte rendu PDF.
 // ════════════════════════════════════════════════════
-import * as E from './engine.js?v=19';
-import { buildPdf } from './pdf.js?v=19';
+import * as E from './engine.js?v=20';
+import { buildPdf } from './pdf.js?v=20';
 
 const DEFAULTS = { slope: 13, threshold: 82, location: "Côte de l'Académie" };
 const SLOPES = [8, 10, 12, 15, 20, 25];
