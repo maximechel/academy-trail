@@ -211,6 +211,6 @@ export function effortCheck(efforts) {
   const items = withHr.map(e => ({ minutes: e.minutes, hrMax: Math.round(val(e)), gap: Math.round(ref - val(e)), ok: ref - val(e) < EFFORT_FC_GAP }));
   const bad = items.filter(i => !i.ok);
   return bad.length
-    ? { status: 'warn', items, msg: `Effort ${bad.map(i => i.minutes + ' min').join(', ')} : FC max inférieure de ${bad.map(i => i.gap).join(', ')} bpm au pic du test. L'effort n'était peut-être pas maximal.` }
+    ? { status: 'warn', items, msg: `Effort ${bad.map(i => i.minutes + ' min').join(', ')} : FC max inférieure de ${bad.map(i => i.gap).join(', ')} bpm au pic du test. Test non réalisé de manière maximale, ou endurance musculaire trop faible.`  }
     : { status: 'ok', items, msg: 'FC max atteinte comparable sur tous les efforts : efforts maximaux.' };
 }
