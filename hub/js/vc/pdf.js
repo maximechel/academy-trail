@@ -89,11 +89,42 @@ export async function buildPdf({ athlete, d, r, slopes, check, chart, fmt: fmt0,
   // Pied de page
   const fy = 270;
   doc.setDrawColor(...LINE); doc.line(M, fy, W - M, fy);
-  const refs = "Méthode : D+ = VCasc x t + D'asc (Lipková et al., 2025, Front Sports Act Living) ; zones à 3 domaines, limite Z1/Z2 à "
-    + `${fmt(d.threshold_pct, 1)} % de la VC (Hunter et al., 2024, IJSPP) ; effet de la pente sur la vitesse ascensionnelle (Hingrand et al., 2023, JSCR) ; correction de pente (Minetti et al., 2002, J Appl Physiol).`;
-  txt(doc.splitTextToSize(refs, W - 2 * M).join('\n'), M, fy + 5, { size: 7, color: MUTED });
+  txt('Méthode de calcul, formules et références scientifiques : voir page 2.', M, fy + 5, { size: 7.5, color: MUTED });
   txt("Maxime Chelda - Préparation physique & sciences du sport - Ruthène Coach'in", M, fy + 17, { size: 8, bold: true });
   txt('294 avenue de Vabre, 12850 Onet-le-Château - 06 32 19 57 79 - ruthene-coachin.fr', M, fy + 21.5, { size: 8, color: MUTED });
+
+  // ── Page 2 : méthode et références ──
+  doc.addPage();
+  let y2 = 24;
+  txt('Méthode de calcul et références', M, y2, { size: 15, bold: true });
+  doc.setDrawColor(...RED); doc.setLineWidth(0.8); doc.line(M, y2 + 3, M + 24, y2 + 3); doc.setLineWidth(0.2);
+  y2 += 11;
+  const H = t => { y2 += 2; txt(t, M, y2, { size: 10, bold: true }); y2 += 5; };
+  const P = (t, o = {}) => { const ls = doc.splitTextToSize(t, W - 2 * M - (o.indent || 0)); ls.forEach(l => { txt(l, M + (o.indent || 0), y2, { size: o.size || 8.5, color: o.color || [60, 66, 100] }); y2 += 4; }); };
+  H('1. Mesure des efforts');
+  P("Chaque fichier .fit est rééchantillonné à 1 Hz et l'altitude est lissée par une moyenne glissante de 7 s. Le D+ d'un effort est le gain d'altitude net (altitude finale moins altitude initiale) sur la fenêtre de durée t (9, 6 ou 3 min) qui donne le plus grand gain dans le fichier. Il peut être corrigé à la main (repère au sol, marqué *). La vitesse ascensionnelle est D+ / t, en m/h.");
+  H('2. Modèle de vitesse critique');
+  P("D+ = VC x t + D'. La droite est ajustée par moindres carrés ordinaires sur les points (t en heures, D+ en mètres). La pente est la VC ascensionnelle (m/h) ; l'ordonnée à l'origine est D' (m), la réserve de dénivelé au-dessus de la VC. Avec 3 efforts, l'ajustement ne dispose que d'un degré de liberté.");
+  H('3. Fiabilité et contrôle des efforts');
+  P("La valeur ± affichée sous la VC est l'erreur-type de la pente exprimée en % de la VC : sigma / racine(somme des (t - t moyen)²), avec sigma = racine(somme des résidus² / (n - 2)). Plus cette valeur est élevée, plus le résultat doit être interprété avec prudence. Le R² est donné à titre indicatif : avec 3 points, il est presque toujours proche de 1. Le caractère maximal de chaque effort est contrôlé en comparant sa FC max au pic de FC du test ; un écart de 6 bpm ou plus est signalé.");
+  H('4. Zones d\'intensité');
+  P("Z1 (modéré) : moins de 82 % de la VC. Z2 (lourd) : de 82 % à 100 % de la VC. Z3 (sévère) : au-dessus de la VC. La VC représente la frontière entre les domaines lourd et sévère (Jones et al., 2019). La limite Z1/Z2 à 82 % est une valeur par défaut choisie par le praticien et modifiable ; ce n'est pas une mesure individuelle (un test lactate ou ventilatoire serait nécessaire pour la situer).");
+  H('5. Correction de la pente de la séance');
+  P("Coût énergétique de la course (Minetti et al., 2002), avec i = pente en fraction : C(i) = 155,4 i^5 - 30,4 i^4 - 43,3 i^3 + 46,3 i^2 + 19,5 i + 3,6 (J/kg/m). À puissance métabolique constante, la vitesse ascensionnelle sur une pente p vaut : V(p) = V(test) x [C(i_test) / sin(theta_test)] / [C(i_p) / sin(theta_p)], avec theta = arctan(i). C'est une estimation : la vitesse ascensionnelle varie avec la pente (Hingrand et al., 2023) et le modèle suppose une course (pas de marche) sur toutes les pentes.");
+  H('6. Temps limite au-dessus de la VC');
+  P("t_lim = D' / (V - VC), pour une vitesse ascensionnelle V supérieure à la VC maintenue à vitesse constante. D' étant l'estimation la moins précise du modèle, ce temps est un ordre de grandeur.");
+  H('Références');
+  const R = [
+    "Monod H, Scherrer J. The work capacity of a synergic muscular group. Ergonomics. 1965;8(3):329-338.",
+    "Jones AM, Burnley M, Black MI, Poole DC, Vanhatalo A. The maximal metabolic steady state: redefining the \"gold standard\". Physiol Rep. 2019;7(10):e14098.",
+    "Lipková, Struhár, Krajňák, Puda, Kumstát. Field-based tests for determining critical speed among runners and its practical application: a systematic review. Front Sports Act Living. 2025;7:1520914.",
+    "Minetti AE, Moia C, Roi GS, Susta D, Ferretti G. Energy cost of walking and running at extreme uphill and downhill slopes. J Appl Physiol. 2002;93(3):1039-1046.",
+    "Hingrand C, Olivier N, Combes A, Bensaid S, Daussin FN. Power is more relevant than ascensional speed to determine metabolic demand at different gradient slopes during running. J Strength Cond Res. 2023;37(11):2298-2301.",
+  ];
+  R.forEach(t => { P(t, { indent: 4, size: 8 }); y2 += 1; });
+  doc.setDrawColor(...LINE); doc.line(M, 280, W - M, 280);
+  txt("Maxime Chelda - Préparation physique & sciences du sport - Ruthène Coach'in", M, 285, { size: 8, bold: true });
+
 
   doc.save(`VC-ascensionnelle_${athlete.replace(/\s+/g, '-')}_${d.test_date}.pdf`);
 }
