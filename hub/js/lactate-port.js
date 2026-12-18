@@ -118,7 +118,11 @@ async function calcZones() {
 }
 
 // ── Régression polynomiale (degré 3) pour la courbe ajustée / ModDmax ──
+// Degré maximal 3, mais toujours au moins 2 points de moins que de mesures :
+// la courbe est une régression (elle ne passe pas par tous les points), jamais une interpolation.
+function fitDegree(n) { return Math.max(1, Math.min(3, n - 2)); }
 function polyFit(xs, ys, deg) {
+  deg = Math.min(deg, fitDegree(xs.length));
   const n = xs.length;
   const xMean = xs.reduce((a,b)=>a+b,0) / n;
   const xStd  = Math.sqrt(xs.reduce((s,x)=>s+(x-xMean)**2,0) / n) || 1;
