@@ -172,7 +172,7 @@ function route() {
     $('#welcome').style.display = 'none'; $('#athlete-page').style.display = 'block';
     renderAthleteHeader(); renderTab();
   } else {
-    H.athleteId = null; $('#athlete-page').style.display = 'none'; $('#welcome').style.display = 'block';
+    H.athleteId = null; $('#athlete-page').style.display = 'none'; $('#welcome').style.display = 'block'; renderBulk();
   }
   renderSide();
 }

@@ -551,7 +551,7 @@ function fitInBox(imgW, imgH, maxW, maxH) {
   return { w: Math.round(w * 10) / 10, h: Math.round(h * 10) / 10 };
 }
 
-async function buildPDF(cl, test) {
+async function buildPDF(cl, test, opts) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
   const W = 210, H = 297, M = 14, CW = W - 2*M;
@@ -969,6 +969,7 @@ async function buildPDF(cl, test) {
   }
 
   const filename = `LactatePro_${cl.nom.replace(/\s+/g,'_')}_${test.date}.pdf`;
+  if (opts && opts.blob) return { filename, blob: doc.output('blob') };
   doc.save(filename);
 }
 
