@@ -9,11 +9,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>[hidden]{display:none !important}</style>
-<link rel="stylesheet" href="css/lactate-base.css?v=23">
-<link rel="stylesheet" href="css/hub.css?v=23">
-<link rel="stylesheet" href="css/vc.css?v=23">
-<link rel="stylesheet" id="theme-night" href="css/theme-night.css?v=23" disabled>
-<link rel="stylesheet" id="theme-studio" href="css/theme-studio.css?v=23">
+<link rel="stylesheet" href="css/lactate-base.css?v=24">
+<link rel="stylesheet" href="css/hub.css?v=24">
+<link rel="stylesheet" href="css/vc.css?v=24">
+<link rel="stylesheet" id="theme-night" href="css/theme-night.css?v=24" disabled>
+<link rel="stylesheet" id="theme-studio" href="css/theme-studio.css?v=24">
 <script>try{var n=localStorage.getItem('academy_theme')==='night';document.getElementById('theme-night').disabled=!n;document.getElementById('theme-studio').disabled=n;}catch(e){}</script>
 </head>
 <body>
@@ -43,13 +43,14 @@
       <div class="logo-wrap" id="logo-wrap" onclick="go('#/settings')" title="Identité visuelle">
         <img id="logo-img"><svg class="brand-mark" id="logo-icon" aria-hidden="true"><use href="#rm"/></svg>
       </div>
-      <div>
+      <div style="cursor:pointer" onclick="go('#/')" title="Accueil">
         <div class="app-name">Academy Trail</div>
         <div class="app-sub">Suivi athlète</div>
       </div>
     </div>
     <div class="topbar-right">
       <span id="save-status" style="font-size:.75rem;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:.35rem;margin-right:.4rem"></span>
+      <button class="btn btn-secondary btn-sm" onclick="go('#/')" title="Accueil : export des comptes rendus en lot">🏠 Accueil</button>
       <button class="btn btn-secondary btn-sm" onclick="go('#/settings')" title="Icône et logo principal">🎨 Identité</button>
       <button id="btn-logo2" class="btn btn-secondary btn-sm" onclick="document.getElementById('logo2-file').click()" title="Logo pied de page (signature)">🖼 Logo signature</button>
       <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-kinvent').click()" title="Importer un export Kinvent (CMJ, .csv)">⬆ Import Kinvent</button>
@@ -265,16 +266,16 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/core.js?v=23"></script>
-<script src="js/lactate.js?v=23"></script>
-<script src="js/lactate-port.js?v=23"></script>
-<script src="js/force.js?v=23"></script>
-<script src="js/cmj.js?v=23"></script>
-<script src="js/import.js?v=23"></script>
-<script src="js/vc.js?v=23"></script>
-<script src="js/bulk.js?v=23"></script>
-<script src="js/settings.js?v=23"></script>
-<script type="module" src="js/vc/vc-app.js?v=23"></script>
+<script src="js/core.js?v=24"></script>
+<script src="js/lactate.js?v=24"></script>
+<script src="js/lactate-port.js?v=24"></script>
+<script src="js/force.js?v=24"></script>
+<script src="js/cmj.js?v=24"></script>
+<script src="js/import.js?v=24"></script>
+<script src="js/vc.js?v=24"></script>
+<script src="js/bulk.js?v=24"></script>
+<script src="js/settings.js?v=24"></script>
+<script type="module" src="js/vc/vc-app.js?v=24"></script>
 <script>boot();</script>
 </body>
 </html>
